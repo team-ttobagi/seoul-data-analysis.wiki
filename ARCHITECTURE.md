@@ -2,7 +2,7 @@
 
 서울 상권 데이터를 탐색·상세 분석·비교하는 풀스택 애플리케이션의 구조와 주요 파일 책임을 정리한 문서입니다.
 
-- **기준 코드**: `sync` 브랜치 `7e043f6` (2026-09-16 확인)
+- **기준 코드**: `sync` 브랜치 `1433011` (2026-09-17 확인)
 - **범위**: 최신 화면·API 연동과 현재 백엔드 구조
 
 ## 1. 전체 구조
@@ -61,7 +61,7 @@ Mock 데이터는 `VITE_USE_MOCK_API=true`인 개발 환경에서만 명시적�
 | ---------------------------------------------------- | ---------------------------------------------------------------------------------- |
 | `frontend/src/pages/explore/ExplorePage.tsx`         | 업종·지역·분기 필터, 추천 상권 목록, 비교 선택, 상세 화면 이동을 담당합니다.       |
 | `frontend/src/pages/district/DistrictDetailPage.tsx` | 상권 상세 KPI, 순위, 소비 패턴, 경쟁 정보를 조회하고 시각화 컴포넌트에 전달합니다. |
-| `frontend/src/pages/compare/ComparePage.tsx`         | 선택한 최대 7개 상권의 비교 데이터를 조회하고 비교 매트릭스를 표시합니다.          |
+| `frontend/src/pages/compare/ComparePage.tsx`         | 최대 7개를 비교함에 보관하고, 비교 매트릭스에는 선택한 상권 중 최대 3개를 표시합니다. |
 
 페이지는 화면 상태와 데이터 조회를 조정하는 곳입니다. 점수 계산, API URL 조립, 재사용 가능한 시각화 구현은 페이지에 넣지 않습니다.
 
@@ -69,13 +69,14 @@ Mock 데이터는 `VITE_USE_MOCK_API=true`인 개발 환경에서만 명시적�
 
 | 경로                                  | 책임                                                                                                            |
 | ------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
-| `frontend/src/shared/api/client.ts`   | 백엔드 API 호출과 분기·자치구·상권 검색 응답 변환을 한곳에 모읍니다. 개발용 Mock 선택도 이 계층에서 관리합니다. |
+| `frontend/src/shared/api/client.ts`   | 백엔드 API 호출, 상권 검색 응답의 키워드 필터링·필드 변환, 개발용 Mock 선택을 한곳에 모읍니다. |
 | `frontend/src/shared/api/mockData.ts` | 개발·데모용 결정적 mock 데이터와 mock 조회 함수를 제공합니다.                                                   |
 | `frontend/src/shared/types/index.ts`  | 프론트엔드가 사용하는 도메인·응답 TypeScript 타입의 기준입니다.                                                 |
 | `frontend/src/shared/lib/store.ts`    | Zustand로 비교함의 선택 상권 목록과 추가·삭제·토글 규칙을 관리합니다.                                           |
 | `frontend/src/shared/ui/Header.tsx`   | 전역 헤더, 네비게이션, 비교함 개수, 산출 로직 모달을 표시합니다.                                                |
 | `frontend/src/shared/ui/Charts.tsx`   | 순위·시간대·연령/성별·요일 데이터의 공통 시각화 컴포넌트입니다.                                                 |
-| `frontend/src/shared/ui/Signals.tsx`  | 성장·거래·경쟁 시그널과 점수 배지를 표시합니다.                                                                 |
+| `frontend/src/shared/ui/Signals.tsx`  | 성장·거래·경쟁 시그널과 점수 배지를 표시합니다.                                           |
+| `frontend/src/shared/lib/format.ts`   | 0과 null/undefined를 구분해 퍼센트·개수·분기 표시값을 포맷합니다.                           |
 
 ## 4. Backend 파일별 책임
 
@@ -108,6 +109,11 @@ schemas.py   API 요청/응답 계약
 |              | `repository.py` | 상권 데이터 DB 조회                               |
 |              | `models.py`     | 상권 테이블 모델                                  |
 |              | `schemas.py`    | 상권 API 응답 모델                                |
+| `district`   | `router.py`     | 자치구 목록·코드 단건 조회 API                    |
+|              | `service.py`    | 자치구 조회 업무 흐름                              |
+|              | `repository.py` | `district` 테이블 조회                             |
+|              | `models.py`     | 자치구 테이블 모델                                 |
+|              | `schemas.py`    | 자치구 API 응답 모델                               |
 | `industry`   | `router.py`     | 업종 목록 API 엔드포인트                          |
 |              | `service.py`    | 업종 조회 업무 흐름                               |
 |              | `repository.py` | 업종 데이터 DB 조회                               |
@@ -118,11 +124,16 @@ schemas.py   API 요청/응답 계약
 |              | `repository.py` | 매출 데이터 DB 조회                               |
 |              | `models.py`     | 매출 관련 테이블 모델                             |
 |              | `schemas.py`    | 매출 API 응답 모델                                |
+| `store`      | `router.py`     | 상권·업종·분기별 점포 요약 API                     |
+|              | `service.py`    | 점포 요약과 전분기 추이 조합                       |
+|              | `repository.py` | `store_data` 조회                                  |
+|              | `models.py`     | 점포 데이터 모델                                  |
+|              | `schemas.py`    | 점포 API 응답 모델                                |
 | `analytics`  | `router.py`     | 추천·상세 개요·패턴·경쟁·비교 API 엔드포인트      |
 |              | `service.py`    | 탐색 점수 계산, 추천, 상세 분석, 비교 데이터 조합 |
 |              | `schemas.py`    | 분석 API 응답 계약                                |
 
-`analytics`는 `trade_area`와 `sales` 저장소를 조합하는 상위 업무 도메인입니다. 반대로 repository가 점수를 계산하거나 router가 DB를 직접 조회하지 않도록 유지합니다.
+`analytics`는 `district`, `trade_area`, `sales`, `store` 저장소를 조합하는 상위 업무 도메인입니다. 데이터 부족으로 점수를 계산할 수 없는 상권은 추천·조건 검색에서 제외할 수 있으며, 전체 상권 목록 API는 메타데이터 용도로 별도 유지합니다. 반대로 repository가 점수를 계산하거나 router가 DB를 직접 조회하지 않도록 유지합니다.
 
 ## 5. 주요 API와 화면 매핑
 
@@ -139,7 +150,7 @@ schemas.py   API 요청/응답 계약
 | 상세 | `api.getDistrictCompetition()` | `GET /api/v1/trade-areas/{code}/competition` |
 | 비교 | `api.getCompareData()`         | `GET /api/v1/compare`                        |
 
-탐색 화면은 업종·자치구·분기 값을 각각 메타데이터 API에서 받아 추천 API에 전달한다. 자치구를 선택하면 `/trade-areas/search`로 후보를 좁히고, 상권명 키워드는 프론트에서 부분 일치 필터링한다. 검색어가 없으면 추천 API는 상위 7개, 유효한 검색어가 있으면 일치 결과 전체를 반환한다. 추천 기준/필터 영역은 스크롤 시 상단에 고정된다. 비교함은 최대 7개이며 비교 화면의 업종·분기 기본값은 현재 `CS100010`·`20254`다.
+탐색 화면은 업종·자치구·분기 값을 각각 메타데이터 API에서 받아 추천 API에 전달한다. 자치구를 선택하면 `/trade-areas/search`가 점수 산출 가능한 상권만 반환하고, 상권명 키워드는 프론트에서 부분 일치 필터링한다. 추천 점수는 동일 분기·동일 업종의 서울 전체 상권으로 계산한 뒤 지역·검색어로 후보를 제한한다. 검색어가 없으면 상위 7개, 유효한 검색어가 있으면 일치 후보 전체를 반환한다. 비교함은 최대 7개를 선택할 수 있지만 비교표에는 최대 3개만 표시하며, 비교 화면의 업종·분기 기본값은 현재 `CS100010`·`20254`다.
 
 ## 6. 핵심 업무 규칙
 

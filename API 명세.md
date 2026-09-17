@@ -2,7 +2,7 @@
 
 ## 1. 문서 기준
 
-- 기준 브랜치/커밋: `sync` / `7e043f6` (2026-09-16 확인)
+- 기준 브랜치/커밋: `sync` / `1433011` (2026-09-17 확인)
 - 백엔드: FastAPI, 모든 도메인 API의 기본 경로는 `/api/v1`
 - 프론트엔드: `frontend/src/shared/api/client.ts`의 Axios 클라이언트
 - 응답 형식: 별도 envelope 없이 각 라우터의 Pydantic 응답 모델을 JSON으로 반환
@@ -37,7 +37,7 @@
 | GET    | `/api/v1/industries/{industry_code}`                     | 업종 기본 정보 1건              | 백엔드 구현·미연동                                  |
 | GET    | `/api/v1/districts`                                      | 자치구 선택 목록                | 화면 호출(탐색)                                     |
 | GET    | `/api/v1/districts/{district_code}`                      | 자치구 기본 정보 1건            | 백엔드 구현·미연동                                  |
-| GET    | `/api/v1/sales/quarters`                                 | 실제 적재된 분기 목록           | 화면 호출(탐색)                                     |
+| GET    | `/api/v1/sales/quarters`                                 | 실제 적재된 분기 목록           | 백엔드 구현·운영 확인                               |
 | GET    | `/api/v1/sales/summary`                                  | 상권·업종·분기 매출 요약        | 백엔드 구현·미연동                                  |
 | GET    | `/api/v1/stores/summary`                                 | 상권·업종·분기 점포 요약        | 백엔드 구현·미연동                                  |
 | GET    | `/api/v1/analytics/recommendations`                      | 탐색 점수 기준 추천 상권        | 화면 호출(탐색)                                     |
@@ -79,7 +79,7 @@
 | `signgu_cd`     |   예 | 자치구 코드               |
 | `quarter`       |   예 | `YYYYN` 형식. 예: `20254` |
 
-검색어(`keyword`)는 백엔드로 전송하지 않습니다. 세 조건에 맞는 매출 데이터가 있는 상권 전체를 반환하고, 프론트 `searchTradeAreas`가 응답을 받은 뒤 `keyword`를 로컬 부분 일치로 필터링합니다. 결과는 이름·코드 오름차순으로 정렬합니다.
+검색어(`keyword`)는 백엔드로 전송하지 않습니다. 세 조건에 맞고 `ExplorationScore`를 산출할 수 있는 상권만 반환하며, 현재·직전 분기 매출 또는 점포 데이터가 부족한 상권은 제외합니다. 프론트 `searchTradeAreas`가 응답을 받은 뒤 `keyword`를 로컬 부분 일치로 필터링합니다. 결과는 이름·코드 오름차순으로 정렬합니다.
 
 응답 필드:
 
@@ -123,7 +123,7 @@
 ]
 ```
 
-`ExplorePage`가 이 API를 호출해 최신 분기를 기본 선택하고 `code`를 추천·검색 API에 보내며, `value`를 selectbox에 표시합니다. `ComparePage`와 상세 화면의 기본 분기는 현재 `20254`입니다.
+백엔드는 이 API로 실제 적재 분기를 제공하지만, 현재 `frontend/src/shared/api/client.ts`의 `getQuarters()`는 DB의 분기 DISTINCT 조회를 반복하지 않도록 `MOCK_QUARTERS`를 사용합니다. 화면은 `code`를 추천·검색 API에 보내고 `value`를 selectbox에 표시합니다. `ComparePage`와 상세 화면의 기본 분기는 현재 `20254`입니다.
 
 ## 4. 매출·점포 요약 API
 
@@ -300,7 +300,7 @@ kpis, why_explore, rankings, takeaway
 
 각 결과는 `trade_area_code`, `trade_area_name`, `district`, `exploration_score`, 매출·거래건수, `growth_rate`, 점포 수·증감, 주요 연령대·시간대·요일, `competition_level`, `key_insight`를 담습니다. 선택 목록 내부가 아니라 동일 분기·업종의 서울 전체 상권을 기준으로 점수와 percentile을 계산합니다. 현재 서버에는 비교 상권 수 제한이 없고, 데이터가 없는 코드는 제외합니다.
 
-현재 `ComparePage`에서 비교표를 렌더링할 때 호출합니다. 비교 대상의 추가·삭제·최대 7개 제한은 API가 아니라 Zustand 상태로 처리하며, 서버에 선택 상태를 저장하지 않습니다. 비교 화면은 현재 업종 `CS100010`, 분기 `20254`를 고정합니다.
+현재 `ComparePage`에서 비교표를 렌더링할 때 호출합니다. 비교함 선택은 API가 아니라 Zustand 상태로 최대 7개까지 처리하고, 비교표에는 선택 순서에 따라 최대 3개를 표시합니다. 서버에 선택 상태를 저장하지 않으며, 비교 화면은 현재 업종 `CS100010`, 분기 `20254`를 고정합니다.
 
 ## 6. 화면별 API 사용 위치
 
@@ -308,14 +308,14 @@ kpis, why_explore, rankings, takeaway
 | ----------------------------------------------- | ------------------------------ | --------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
 | `/explore` `ExplorePage`                        | 최초 로드                      | `GET /api/v1/industries`                                        | 업종 selectbox의 옵션·표시명                                                                       |
 | `/explore` `ExplorePage`                        | 최초 로드                      | `GET /api/v1/districts`                                         | 자치구 selectbox의 코드·표시명                                                                     |
-| `/explore` `ExplorePage`                        | 최초 로드                      | `GET /api/v1/sales/quarters`                                    | 분기 selectbox의 실제 `code`·표시 `value`                                                          |
+| `/explore` `ExplorePage`                        | 최초 로드                      | client의 `MOCK_QUARTERS`                                       | 분기 selectbox의 `code`·표시 `value`                                                               |
 | `/explore` `ExplorePage`                        | 업종·자치구·분기 변경          | `GET /api/v1/trade-areas/search` 또는 `GET /api/v1/trade-areas` | 검색 자동완성 후보. 자치구 선택 시 조건 검색, 미선택 시 전체 목록                                  |
 | `/explore` `ExplorePage`                        | 업종·자치구·분기·검색어 제출   | `GET /api/v1/analytics/recommendations`                         | “먼저 살펴볼 상권” 추천 카드, 점수·신호·인사이트·비교 담기 후보                                    |
 | `/district/:tradeAreaCode` `DistrictDetailPage` | 최초 진입 시 query 실행        | `GET /api/v1/trade-areas`                                       | 코드상 목록 query가 실행되지만 상권 전환 selectbox JSX는 현재 주석 처리되어 화면에는 표시되지 않음 |
 | `/district/:tradeAreaCode` `DistrictDetailPage` | 최초 진입·업종/분기 query 변경 | `GET /api/v1/trade-areas/{code}/overview`                       | 상단 KPI, 서울 순위, 탐색 근거, takeaway                                                           |
 | `/district/:tradeAreaCode` `DistrictDetailPage` | 동일 조건                      | `GET /api/v1/trade-areas/{code}/patterns`                       | WHEN/WHO/DAY 차트와 피크 배지                                                                      |
 | `/district/:tradeAreaCode` `DistrictDetailPage` | 동일 조건                      | `GET /api/v1/trade-areas/{code}/competition`                    | 경쟁 등급, 매출·거래량 수준, 경고                                                                  |
-| `/compare` `ComparePage`                        | 최초 진입·상권 추가 후보 표시  | `GET /api/v1/trade-areas`                                       | 비교 가능한 상권 추가 버튼 목록                                                                    |
+| `/compare` `ComparePage`                        | 최초 진입·상권 추가 후보 표시  | `GET /api/v1/trade-areas`                                       | 비교 가능한 상권 추가 버튼 목록. 선택은 7개, 비교표 표시는 3개까지                               |
 | `/compare` `ComparePage`                        | 선택 상권·비교 조건 변경       | `GET /api/v1/compare`                                           | 상권별 비교 매트릭스와 상세 화면 이동 링크                                                         |
 
 ### 화면에서 호출하지 않는 API
@@ -345,7 +345,7 @@ kpis, why_explore, rankings, takeaway
 2. **패턴 필드**: 백엔드는 연령과 성별을 분리하고 `primary_age_group`을 사용합니다. 프론트 타입은 `primary_target` 및 연령×성별 필드를 기대합니다.
 3. **Gemini 인사이트**: 백엔드 `/overview/insight`는 구현되었지만 프론트 호출 메서드와 화면 상태가 없습니다.
 4. **비교 조건**: 비교 화면은 현재 업종 `CS100010`, 분기 `20254`를 고정하고 탐색 화면의 선택값을 공유하지 않습니다.
-5. **Mock 정책**: `DEV` 환경이면서 `VITE_USE_MOCK_API=true`일 때만 명시적으로 Mock을 사용합니다. 그 외 404·422·500·네트워크·timeout은 성공 데이터로 바꾸지 않고 호출부에 전달합니다. 최신 `getQuarters`, `getIndustries`, `getTradeAreas` 경로는 Mock 분기 없이 실제 API를 호출합니다.
+5. **Mock 정책**: 일반 Mock 데이터는 `DEV` 환경이면서 `VITE_USE_MOCK_API=true`일 때만 명시적으로 사용합니다. 그 외 404·422·500·네트워크·timeout은 성공 데이터로 바꾸지 않고 호출부에 전달합니다. 단, `getQuarters()`는 분기 목록의 반복 DB 스캔을 피하기 위해 환경과 관계없이 결정적 `MOCK_QUARTERS`를 반환하고, `getIndustries()`·`getTradeAreas()`는 실제 API를 호출합니다.
 
 ## 9. 테스트 기준과 알려진 제한
 
