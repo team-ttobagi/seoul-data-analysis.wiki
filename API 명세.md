@@ -20,7 +20,7 @@
 
 ## 2. 엔드포인트 전체 목록
 
-상태의 의미는 다음과 같습니다.
+상태는 아래처럼 구분합니다.
 
 - **화면 호출**: `sync` 기준 프론트 코드에서 `api` 메서드가 실제 호출
 - **백엔드 구현·미연동**: 백엔드 라우터에는 있으나 현재 화면 클라이언트가 호출하지 않음
@@ -53,7 +53,7 @@
 
 `GET /api/v1/trade-areas`
 
-요청 파라미터는 없습니다. 상권과 자치구를 연결해 다음 배열을 반환합니다.
+요청 파라미터는 없습니다. 상권과 연결된 자치구 정보를 배열로 반환합니다.
 
 ```json
 [
@@ -79,7 +79,7 @@
 | `signgu_cd`     |   예 | 자치구 코드               |
 | `quarter`       |   예 | `YYYYN` 형식. 예: `20254` |
 
-검색어(`keyword`)는 백엔드로 전송하지 않습니다. 세 조건에 맞고 `ExplorationScore`를 산출할 수 있는 상권만 반환하며, 현재·직전 분기 매출 또는 점포 데이터가 부족한 상권은 제외합니다. 프론트 `searchTradeAreas`가 응답을 받은 뒤 `keyword`를 로컬 부분 일치로 필터링합니다. 결과는 이름·코드 오름차순으로 정렬합니다.
+검색어(`keyword`)는 백엔드로 보내지 않습니다. 백엔드는 세 조건에 맞고 `ExplorationScore`를 계산할 수 있는 상권만 반환합니다. 현재·직전 분기 매출 또는 점포 데이터가 부족한 상권은 제외합니다. 응답을 받은 프론트 `searchTradeAreas`가 `keyword`를 로컬 부분 일치로 거르고, 결과를 이름·코드 오름차순으로 정렬합니다.
 
 응답 필드:
 
@@ -94,7 +94,7 @@
 ]
 ```
 
-`ExplorePage`에서 업종·자치구·분기가 준비되면 자치구 선택 여부에 따라 이 API를 호출합니다. 검색 입력은 API 요청을 반복하지 않고, 이미 받은 목록을 자동완성 목록으로 필터링합니다. 9월 15~16일 스크럼에서 결정한 “필터박스 안 검색·조건별 전체 목록·프론트 자동완성” 흐름이 최신 코드에 반영되었습니다.
+`ExplorePage`는 업종·자치구·분기가 준비된 뒤 자치구 선택 여부에 따라 이 API를 호출합니다. 검색 입력 때마다 API를 다시 요청하지 않고, 받아 둔 목록을 자동완성 후보로 거릅니다. 9월 15~16일 스크럼에서 정한 “필터박스 안 검색·조건별 전체 목록·프론트 자동완성” 흐름을 최신 코드에 반영했습니다.
 
 ### 3.3 업종
 
@@ -123,7 +123,7 @@
 ]
 ```
 
-백엔드는 이 API로 실제 적재 분기를 제공하지만, 현재 `frontend/src/shared/api/client.ts`의 `getQuarters()`는 DB의 분기 DISTINCT 조회를 반복하지 않도록 `MOCK_QUARTERS`를 사용합니다. 화면은 `code`를 추천·검색 API에 보내고 `value`를 selectbox에 표시합니다. `ComparePage`와 상세 화면의 기본 분기는 현재 `20254`입니다.
+백엔드는 이 API로 실제 적재 분기를 제공합니다. 다만 `frontend/src/shared/api/client.ts`의 `getQuarters()`는 DB의 분기 DISTINCT 조회를 반복하지 않도록 `MOCK_QUARTERS`를 사용합니다. 화면은 `code`를 추천·검색 API에 보내고 `value`를 selectbox에 표시합니다. `ComparePage`와 상세 화면의 기본 분기는 `20254`입니다.
 
 ## 4. 매출·점포 요약 API
 
@@ -161,7 +161,7 @@
 
 `GET /api/v1/stores/summary`
 
-요청 파라미터는 매출 요약 API와 같고, 다음 점포 지표를 반환합니다.
+요청 파라미터는 매출 요약 API와 같으며, 점포 지표는 아래와 같습니다.
 
 ```json
 {
@@ -178,7 +178,7 @@
 }
 ```
 
-조건에 맞는 점포 데이터가 없으면 HTTP 200과 `null`입니다. 이 endpoint는 화면에서 직접 호출하지 않습니다. 추천·상세·비교·경쟁 분석은 이 endpoint를 재호출하지 않고, 같은 `store_data` 원천을 repository/service를 통해 직접 조회해 `CompetitionScore`와 점포 증감 필드를 산출합니다.
+조건에 맞는 점포 데이터가 없으면 HTTP 200과 `null`을 반환합니다. 이 endpoint는 화면에서 직접 호출하지 않습니다. 추천·상세·비교·경쟁 분석은 같은 `store_data` 원천을 repository/service에서 조회해 `CompetitionScore`와 점포 증감 필드를 계산합니다.
 
 ## 5. 분석 API
 
@@ -193,7 +193,7 @@
 | `region`        | 아니오 | `서울 전체` | 자치구명 완전 일치. `서울 전체` 또는 빈 문자열이면 전체 |
 | `keyword`       | 아니오 | 없음        | 상권명(`trdar_cd_nm`) 부분 일치. 대소문자 무시          |
 
-검색어가 없거나 공백이면 지역 후보 중 상위 7개를, 유효한 `keyword`가 있으면 검색어와 일치하는 전체 후보를 반환합니다. 응답은 `rank`, `trade_area_code`, `trade_area_name`, `district`, `score`, `signals`, `components`, `insight`, `warning`을 포함합니다. 동일 점수는 상권 코드 오름차순으로 정렬합니다.
+검색어가 없거나 공백이면 지역 후보 중 상위 7개를 반환합니다. 유효한 `keyword`가 있으면 검색어와 일치하는 후보를 모두 반환합니다. 응답에는 `rank`, `trade_area_code`, `trade_area_name`, `district`, `score`, `signals`, `components`, `insight`, `warning`이 들어갑니다. 동일 점수는 상권 코드 오름차순으로 정렬합니다.
 
 핵심 산출식:
 
@@ -208,7 +208,7 @@ CompetitionScore = StoreCountScore × 0.50
 
 성장률은 P5~P95 제한 후 정규화하고, 거래건수는 `log1p` 후 정규화합니다. 점포 수·폐업률은 역방향, 점포당 거래건수는 정방향 Min-Max로 계산합니다. 경쟁 여건이 낮음(40점 미만)일 때만 `warning`을 제공합니다. 후보가 없으면 `404`가 아니라 빈 배열입니다.
 
-현재 `ExplorePage`의 업종·자치구·분기·검색어 조건으로 호출되며 “먼저 살펴볼 상권” 카드에 사용됩니다. 자치구는 `/districts` 응답의 단일 코드·이름으로 전달하고, 검색어를 입력하면 상위 7개 제한 없이 일치 후보 전체를 표시합니다.
+현재 `ExplorePage`가 업종·자치구·분기·검색어 조건으로 호출해 “먼저 살펴볼 상권” 카드에 사용합니다. 자치구는 `/districts` 응답의 코드·이름을 사용합니다. 검색어를 입력하면 상위 7개 제한 없이 일치 후보를 모두 표시합니다.
 
 ### 5.2 상권 상세 개요
 
@@ -220,7 +220,7 @@ CompetitionScore = StoreCountScore × 0.50
 | `industry_code`        | 아니오 | `CS100010` |
 | `quarter`              | 아니오 | `20254`    |
 
-응답 구조:
+응답은 다음 필드로 구성됩니다.
 
 ```text
 trade_area_code, trade_area_name, district,
@@ -228,9 +228,9 @@ industry_code, industry_name, quarter,
 kpis, why_explore, rankings, takeaway
 ```
 
-`kpis`에는 `estimated_sales`, `estimated_sales_formatted`, `transaction_count`, `transaction_count_formatted`, `seoul_rank`, `qoq_growth_rate`, `sales_percentile`, `growth_percentile`, `volume_percentile`, `store_count`, `store_count_change`, `competition_level`, `sales_level`, `volume_level`을 담습니다. 전분기·점포 자료가 부족한 지표는 `null`일 수 있습니다. `rankings`에는 `by_sales`, `by_volume`, `by_growth`, `by_score`별 최대 5개 항목을 담으며 각 항목은 `rank`, `trade_area_code`, `trade_area_name`, `sales_formatted`, `sales_raw`, `is_current`, `score`, `growth_rate`, `transaction_count`를 포함합니다. 매출 데이터가 없으면 `404 SALES_DATA_NOT_FOUND`입니다.
+`kpis`에는 `estimated_sales`, `estimated_sales_formatted`, `transaction_count`, `transaction_count_formatted`, `seoul_rank`, `qoq_growth_rate`, `sales_percentile`, `growth_percentile`, `volume_percentile`, `store_count`, `store_count_change`, `competition_level`, `sales_level`, `volume_level`이 들어갑니다. 전분기·점포 자료가 부족한 지표는 `null`일 수 있습니다. `rankings`에는 `by_sales`, `by_volume`, `by_growth`, `by_score`별로 최대 5개 항목을 담습니다. 각 항목은 `rank`, `trade_area_code`, `trade_area_name`, `sales_formatted`, `sales_raw`, `is_current`, `score`, `growth_rate`, `transaction_count`를 포함합니다. 매출 데이터가 없으면 `404 SALES_DATA_NOT_FOUND`입니다.
 
-`takeaway.summary`는 별도 인사이트 API 응답 전까지 `AI 인사이트 생성 중입니다.`라는 호환용 문구를 반환합니다. 현재 화면 클라이언트는 이 API만 호출하므로 실제 Gemini 결과는 화면에 자동 반영되지 않습니다.
+별도 인사이트 API 응답 전에는 `takeaway.summary`에 `AI 인사이트 생성 중입니다.`라는 호환용 문구가 들어갑니다. 현재 화면 클라이언트는 이 API만 호출하므로 실제 Gemini 결과는 화면에 반영되지 않습니다.
 
 현재 `DistrictDetailPage`에서 KPI, 순위 탭, 탐색 근거, 요약 카드에 사용합니다.
 
@@ -238,7 +238,7 @@ kpis, why_explore, rankings, takeaway
 
 `GET /api/v1/trade-areas/{trade_area_code}/overview/insight`
 
-요청 파라미터는 상세 개요 API와 같습니다. 응답은 다음 세 필드입니다.
+요청 파라미터는 상세 개요 API와 같습니다. 응답 필드는 세 개입니다.
 
 ```json
 {
@@ -248,7 +248,7 @@ kpis, why_explore, rankings, takeaway
 }
 ```
 
-`GEMINI_ENABLED=false`, API Key 누락, 초기화 실패, timeout·재시도 초과, 응답 검증 실패 시 결정론적 문장을 반환하고 `source: "fallback"`, `status: "fallback"`으로 표시합니다. 현재 구현에는 `Semaphore` 기반 동시 요청 제한, 요청 간 최소 간격 lock, 재시도, `asyncio.wait_for` timeout이 있습니다. 메모리 작업 큐, 동일 key 중복 요청 차단, 인사이트 결과 TTL 캐시와 DB/영속 저장은 구현되어 있지 않습니다. 9월 15일 스크럼의 큐·중복 차단·TTL 내용은 운영 개선안입니다.
+`GEMINI_ENABLED=false`, API Key 누락, 초기화 실패, timeout·재시도 초과, 응답 검증 실패가 발생하면 결정론적 문장을 반환하고 `source: "fallback"`, `status: "fallback"`으로 표시합니다. 현재 구현은 `Semaphore`로 동시 요청을 제한하고, 요청 간 최소 간격 lock·재시도·`asyncio.wait_for` timeout을 사용합니다. 메모리 작업 큐, 동일 key 중복 요청 차단, 인사이트 결과 TTL 캐시와 DB/영속 저장은 아직 없습니다. 9월 15일 스크럼의 큐·중복 차단·TTL 내용은 운영 개선안입니다.
 
 현재 `frontend/src/shared/api/client.ts`에 해당 메서드가 없으므로 화면에서는 미연동입니다.
 
@@ -264,7 +264,7 @@ kpis, why_explore, rankings, takeaway
 
 비중은 각 분류의 매출 합계 대비 비율이며 고객 수 비중이 아닙니다. 동률이면 해당 항목을 모두 peak/primary로 표시하고 요약 대표값은 정해진 순서의 첫 항목입니다. 원천 매출 행이 없으면 목록은 빈 배열과 `null` 요약값으로 반환합니다.
 
-현재 `DistrictDetailPage`에서 시간대·연령대·성별·요일 차트에 사용합니다. 프론트 타입이 기대하는 `primary_target`, `target_badge`와 백엔드의 `primary_age_group`, `primary_age_percentage`가 달라 실제 연동 시 계약 정리가 필요합니다.
+현재 `DistrictDetailPage`가 시간대·연령대·성별·요일 차트에 사용합니다. 프론트 타입의 `primary_target`, `target_badge`와 백엔드의 `primary_age_group`, `primary_age_percentage`가 달라 실제 연동 전에 계약을 맞춰야 합니다.
 
 ### 5.5 경쟁 여건
 
@@ -284,7 +284,7 @@ kpis, why_explore, rankings, takeaway
 }
 ```
 
-숫자형 `CompetitionScore` 자체는 응답하지 않고 등급만 반환합니다. 매출·점포 데이터가 없으면 해당 등급과 경고가 `null`일 수 있으며, 매출 데이터가 없어도 이 API는 404 대신 코드가 포함된 객체를 반환합니다.
+숫자형 `CompetitionScore`는 응답하지 않고 등급만 반환합니다. 매출·점포 데이터가 없으면 등급과 경고가 `null`일 수 있습니다. 매출 데이터가 없어도 이 API는 404 대신 코드가 들어간 객체를 반환합니다.
 
 현재 `DistrictDetailPage`의 경쟁 여건 카드와 경고 문구에 사용합니다.
 
@@ -298,9 +298,9 @@ kpis, why_explore, rankings, takeaway
 | `industry_code`    | 아니오 | `CS100010` | 모든 상권에 공통 적용                                       |
 | `quarter`          | 아니오 | `20254`    | 모든 상권에 공통 적용                                       |
 
-각 결과는 `trade_area_code`, `trade_area_name`, `district`, `exploration_score`, 매출·거래건수, `growth_rate`, 점포 수·증감, 주요 연령대·시간대·요일, `competition_level`, `key_insight`를 담습니다. 선택 목록 내부가 아니라 동일 분기·업종의 서울 전체 상권을 기준으로 점수와 percentile을 계산합니다. 현재 서버에는 비교 상권 수 제한이 없고, 데이터가 없는 코드는 제외합니다.
+각 결과에는 `trade_area_code`, `trade_area_name`, `district`, `exploration_score`, 매출·거래건수, `growth_rate`, 점포 수·증감, 주요 연령대·시간대·요일, `competition_level`, `key_insight`가 들어갑니다. 점수와 percentile은 선택 목록이 아니라 동일 분기·업종의 서울 전체 상권을 비교 집단으로 삼아 계산합니다. 현재 서버에는 비교 상권 수 제한이 없으며, 데이터가 없는 코드는 제외합니다.
 
-현재 `ComparePage`에서 비교표를 렌더링할 때 호출합니다. 비교함 선택은 API가 아니라 Zustand 상태로 최대 7개까지 처리하고, 비교표에는 선택 순서에 따라 최대 3개를 표시합니다. 서버에 선택 상태를 저장하지 않으며, 비교 화면은 현재 업종 `CS100010`, 분기 `20254`를 고정합니다.
+`ComparePage`가 비교표를 그릴 때 이 API를 호출합니다. 비교함 선택은 API가 아니라 Zustand 상태로 최대 7개까지 관리하고, 비교표에는 선택 순서대로 최대 3개를 표시합니다. 선택 상태는 서버에 저장하지 않습니다. 비교 화면은 업종 `CS100010`, 분기 `20254`를 고정합니다.
 
 ## 6. 화면별 API 사용 위치
 
@@ -320,7 +320,7 @@ kpis, why_explore, rankings, takeaway
 
 ### 화면에서 호출하지 않는 API
 
-현재 `client.ts`에 메서드가 없어 다음 API는 백엔드에 구현되어도 브라우저 화면에는 연결되지 않습니다.
+현재 `client.ts`에 메서드가 없어 아래 API는 백엔드에 구현되어 있어도 브라우저 화면에서 호출하지 않습니다.
 
 `/trade-areas/{code}`, `/industries/{code}`, `/districts/{code}`, `/sales/summary`, `/stores/summary`, `/trade-areas/{code}/overview/insight`
 
@@ -337,7 +337,7 @@ kpis, why_explore, rankings, takeaway
 | 일반 `HTTPException`                | 해당 상태 | `HTTP_ERROR` 공통 처리                 |
 | 필수 query 누락·`quarter` 형식 오류 |       422 | FastAPI 기본 validation 응답(`detail`) |
 
-분석·목록 API는 데이터가 없을 때 endpoint별로 빈 배열 또는 `null`을 반환하도록 설계된 경우가 있습니다. 운영자는 404/422/500을 정상 데이터로 간주하지 말고 호출 화면의 조건과 백엔드 로그를 함께 확인해야 합니다.
+분석·목록 API 중에는 데이터가 없을 때 빈 배열이나 `null`을 반환하는 경로가 있습니다. 운영자는 404/422/500을 정상 데이터로 보지 말고, 호출 화면의 조건과 백엔드 로그를 함께 확인해야 합니다.
 
 ## 8. 프론트·백엔드 계약 차이
 
@@ -351,7 +351,7 @@ kpis, why_explore, rankings, takeaway
 
 - `sync`의 일부 `test_api.py`는 `/trade-areas/search`에 필수인 `industry_code`, `signgu_cd`, `quarter`를 전달하지 않고 `keyword`를 백엔드 query로 보내는 이전 계약을 사용합니다. 현재 keyword 필터는 프론트가 응답 목록에 로컬 적용합니다.
 - `test_analytics.py` 일부 케이스는 백엔드 정규식이 허용하지 않는 표시값 `2026 Q2`를 사용합니다.
-- 따라서 테스트가 통과하더라도 화면에서 전송하는 분기·지역 값과 실제 API 계약이 일치하는지 별도로 확인해야 합니다.
+- 테스트가 통과해도 화면이 보내는 분기·지역 값이 실제 API 계약과 맞는지는 따로 확인해야 합니다.
 
 ## 10. 관련 구현 위치
 
