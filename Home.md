@@ -70,6 +70,6 @@ CompetitionScore
 - **팀명**: 또바기
 - **프로젝트**: SPOT LADER
 
-| 김수빈 (BE)                             | 이정민 (FE)                                                                        | 이소영 (FE)                                                                        | 유시웅 (BE)                                                          |
+| 김수빈 (BE 리더)                             | 이정민 (FE)                                                                        | 이소영 (FE)                                                                        | 유시웅 (BE)                                                          |
 | --------------------------------------- | ---------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- | -------------------------------------------------------------------- |
 | [kim-thub](https://github.com/kim-thub) | [tosolvetheproblem](https://github.com/orgs/team-ttobagi/people/tosolvetheproblem) | [sensibly00-glitch](https://github.com/orgs/team-ttobagi/people/sensibly00-glitch) | [thinqsimon](https://github.com/orgs/team-ttobagi/people/thinqsimon) |
