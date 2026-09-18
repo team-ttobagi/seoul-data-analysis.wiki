@@ -39,12 +39,67 @@ erDiagram
     }
 
     SALES_DATA {
-        bigint sales_id PK "매출 식별자"
+        bigint sales_id PK
         varchar stdr_yyqu_cd "기준 년분기 코드"
         varchar trdar_cd FK "상권 코드"
         varchar svc_induty_cd FK "서비스 업종 코드"
-        bigint thsmon_selng_amt "분기 매출 금액"
-        bigint thsmon_selng_co "분기 매출 거래건수"
+
+        bigint thsmon_selng_amt "당월 매출 금액"
+        bigint thsmon_selng_co "당월 매출 건수"
+
+        bigint mdwk_selng_amt "주중 매출 금액"
+        bigint wkend_selng_amt "주말 매출 금액"
+        bigint mdwk_selng_co "주중 매출 건수"
+        bigint wkend_selng_co "주말 매출 건수"
+
+        bigint mon_selng_amt "월요일 매출 금액"
+        bigint tues_selng_amt "화요일 매출 금액"
+        bigint wed_selng_amt "수요일 매출 금액"
+        bigint thur_selng_amt "목요일 매출 금액"
+        bigint fri_selng_amt "금요일 매출 금액"
+        bigint sat_selng_amt "토요일 매출 금액"
+        bigint sun_selng_amt "일요일 매출 금액"
+
+        bigint mon_selng_co "월요일 매출 건수"
+        bigint tues_selng_co "화요일 매출 건수"
+        bigint wed_selng_co "수요일 매출 건수"
+        bigint thur_selng_co "목요일 매출 건수"
+        bigint fri_selng_co "금요일 매출 건수"
+        bigint sat_selng_co "토요일 매출 건수"
+        bigint sun_selng_co "일요일 매출 건수"
+
+        bigint tmzon_00_06_selng_amt "00-06 매출 금액"
+        bigint tmzon_06_11_selng_amt "06-11 매출 금액"
+        bigint tmzon_11_14_selng_amt "11-14 매출 금액"
+        bigint tmzon_14_17_selng_amt "14-17 매출 금액"
+        bigint tmzon_17_21_selng_amt "17-21 매출 금액"
+        bigint tmzon_21_24_selng_amt "21-24 매출 금액"
+
+        bigint tmzon_00_06_selng_co "00-06 매출 건수"
+        bigint tmzon_06_11_selng_co "06-11 매출 건수"
+        bigint tmzon_11_14_selng_co "11-14 매출 건수"
+        bigint tmzon_14_17_selng_co "14-17 매출 건수"
+        bigint tmzon_17_21_selng_co "17-21 매출 건수"
+        bigint tmzon_21_24_selng_co "21-24 매출 건수"
+
+        bigint ml_selng_amt "남성 매출 금액"
+        bigint fml_selng_amt "여성 매출 금액"
+        bigint ml_selng_co "남성 매출 건수"
+        bigint fml_selng_co "여성 매출 건수"
+
+        bigint agrde_10_selng_amt "10대 매출 금액"
+        bigint agrde_20_selng_amt "20대 매출 금액"
+        bigint agrde_30_selng_amt "30대 매출 금액"
+        bigint agrde_40_selng_amt "40대 매출 금액"
+        bigint agrde_50_selng_amt "50대 매출 금액"
+        bigint agrde_60_above_selng_amt "60대 이상 매출 금액"
+
+        bigint agrde_10_selng_co "10대 매출 건수"
+        bigint agrde_20_selng_co "20대 매출 건수"
+        bigint agrde_30_selng_co "30대 매출 건수"
+        bigint agrde_40_selng_co "40대 매출 건수"
+        bigint agrde_50_selng_co "50대 매출 건수"
+        bigint agrde_60_above_selng_co "60대 이상 매출 건수"
     }
 
     STORE_DATA {
