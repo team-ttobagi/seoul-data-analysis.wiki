@@ -155,13 +155,3 @@ erDiagram
 | 개업      | `opbiz_rt`, `opbiz_stor_co`                       |
 | 폐업      | `clsbiz_rt`, `clsbiz_stor_co`                     |
 
-## 무결성과 적재 시 주의사항
-
-제공된 DDL에는 `sales_data`와 `store_data`의 복합 유니크 제약이 포함되지 않았습니다. 반면 `sync`의 동기화 코드는 다음 업무 키를 기준으로 upsert하도록 구현돼 있습니다.
-
-```text
-sales_data: (stdr_yyqu_cd, trdar_cd, svc_induty_cd)
-store_data: (stdr_yyqu_cd, trdar_cd, svc_induty_cd)
-```
-
-실제 운영 DB에 이 제약이 없으면 동기화의 중복 방지·upsert가 기대대로 작동하지 않을 수 있습니다. 배포 전 실제 DB의 constraint 이름과 키 구성을 애플리케이션 모델의 `uq_sales_data_period_area_industry`, `uq_store_data_period_area_industry`와 대조해야 합니다.
