@@ -8,7 +8,7 @@
 ## 1. 전체 구조
 
 ```text
-analysis-team/
+SPOT RADAR/
 ├── frontend/                 # React 화면, 상태, API 호출
 │   └── src/
 │       ├── app/              # 앱 조립과 라우팅
@@ -19,9 +19,7 @@ analysis-team/
 │       ├── core/             # 설정, DB, 공통 예외
 │       └── domain/           # 업무 도메인별 API·서비스·저장소·스키마
 ├── docs/                     # 지표 정의와 프로젝트 계획
-├── agency-agents/            # 제품 런타임과 분리된 에이전트 문서/라이브러리
-├── README.md                 # 프로젝트 소개 및 실행 안내
-└── ARCHITECTURE.md           # 이 문서
+└── README.md                 # 프로젝트 소개 및 실행 안내
 ```
 
 ## 2. 데이터 요청 흐름
