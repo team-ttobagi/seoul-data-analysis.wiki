@@ -2,7 +2,7 @@
 
 서울 상권 데이터를 탐색·상세 분석·비교하는 풀스택 애플리케이션의 구조와 주요 파일 책임을 정리합니다.
 
-- **기준 코드**: `sync` 브랜치 `1433011` (2026-09-17 확인)
+- **기준 코드**: (2026-09-20 확인)
 - **범위**: 최신 화면·API 연동과 현재 백엔드 구조
 
 ## 1. 전체 구조
@@ -49,44 +49,44 @@ Mock 데이터는 `VITE_USE_MOCK_API=true`인 개발 환경에서만 명시적�
 | `frontend/src/main.tsx`             | React 애플리케이션의 브라우저 진입점. `App`을 DOM에 마운트합니다.                  |
 | `frontend/src/App.tsx`              | 앱의 최상위 컴포넌트. 현재 라우터를 렌더링합니다.                                  |
 | `frontend/src/app/router/index.tsx` | React Router 경로, 공통 `Header`/`Footer`, React Query `QueryClient`를 조립합니다. |
-| `frontend/index.html`               | Vite의 HTML 진입 문서입니다.                                                        |
+| `frontend/index.html`               | Vite의 HTML 진입 문서입니다.                                                       |
 | `frontend/vite.config.ts`           | Vite 개발 서버와 빌드 설정입니다.                                                  |
 | `frontend/src/index.css`            | 전역 CSS와 디자인 시스템의 기본 스타일을 정의합니다.                               |
 
 ### 화면
 
-| 경로                                                 | 책임                                                                               |
-| ---------------------------------------------------- | ---------------------------------------------------------------------------------- |
-| `frontend/src/pages/explore/ExplorePage.tsx`         | 업종·지역·분기 필터, 추천 상권 목록, 비교 선택, 상세 화면 이동을 맡습니다.           |
-| `frontend/src/pages/district/DistrictDetailPage.tsx` | 상권 상세 KPI, 순위, 소비 패턴, 경쟁 정보를 조회하고 시각화 컴포넌트에 전달합니다. |
+| 경로                                                 | 책임                                                                                  |
+| ---------------------------------------------------- | ------------------------------------------------------------------------------------- |
+| `frontend/src/pages/explore/ExplorePage.tsx`         | 업종·지역·분기 필터, 추천 상권 목록, 비교 선택, 상세 화면 이동을 맡습니다.            |
+| `frontend/src/pages/district/DistrictDetailPage.tsx` | 상권 상세 KPI, 순위, 소비 패턴, 경쟁 정보를 조회하고 시각화 컴포넌트에 전달합니다.    |
 | `frontend/src/pages/compare/ComparePage.tsx`         | 최대 7개를 비교함에 보관하고, 비교 매트릭스에는 선택한 상권 중 최대 3개를 표시합니다. |
 
 페이지는 화면 상태와 데이터 조회를 조정하는 곳입니다. 점수 계산, API URL 조립, 재사용 가능한 시각화 구현은 페이지에 넣지 않습니다.
 
 ### 공통 계층
 
-| 경로                                  | 책임                                                                                                            |
-| ------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
+| 경로                                  | 책임                                                                                           |
+| ------------------------------------- | ---------------------------------------------------------------------------------------------- |
 | `frontend/src/shared/api/client.ts`   | 백엔드 API 호출, 상권 검색 응답의 키워드 필터링·필드 변환, 개발용 Mock 선택을 한곳에 모읍니다. |
-| `frontend/src/shared/api/mockData.ts` | 개발·데모용 결정적 mock 데이터와 조회 함수를 둡니다.                                                   |
-| `frontend/src/shared/types/index.ts`  | 프론트엔드가 사용하는 도메인·응답 TypeScript 타입의 기준입니다.                                                 |
-| `frontend/src/shared/lib/store.ts`    | Zustand로 비교함의 선택 상권 목록과 추가·삭제·토글 규칙을 관리합니다.                                           |
-| `frontend/src/shared/ui/Header.tsx`   | 전역 헤더, 네비게이션, 비교함 개수, 산출 로직 모달을 표시합니다.                                                |
-| `frontend/src/shared/ui/Charts.tsx`   | 순위·시간대·연령/성별·요일 데이터의 공통 시각화 컴포넌트입니다.                                                 |
-| `frontend/src/shared/ui/Signals.tsx`  | 성장·거래·경쟁 시그널과 점수 배지를 표시합니다.                                           |
-| `frontend/src/shared/lib/format.ts`   | 0과 null/undefined를 구분해 퍼센트·개수·분기 표시값을 포맷합니다.                           |
+| `frontend/src/shared/api/mockData.ts` | 개발·데모용 결정적 mock 데이터와 조회 함수를 둡니다.                                           |
+| `frontend/src/shared/types/index.ts`  | 프론트엔드가 사용하는 도메인·응답 TypeScript 타입의 기준입니다.                                |
+| `frontend/src/shared/lib/store.ts`    | Zustand로 비교함의 선택 상권 목록과 추가·삭제·토글 규칙을 관리합니다.                          |
+| `frontend/src/shared/ui/Header.tsx`   | 전역 헤더, 네비게이션, 비교함 개수, 산출 로직 모달을 표시합니다.                               |
+| `frontend/src/shared/ui/Charts.tsx`   | 순위·시간대·연령/성별·요일 데이터의 공통 시각화 컴포넌트입니다.                                |
+| `frontend/src/shared/ui/Signals.tsx`  | 성장·거래·경쟁 시그널과 점수 배지를 표시합니다.                                                |
+| `frontend/src/shared/lib/format.ts`   | 0과 null/undefined를 구분해 퍼센트·개수·분기 표시값을 포맷합니다.                              |
 
 ## 4. Backend 파일별 책임
 
 ### 애플리케이션 공통 계층
 
-| 경로                             | 책임                                                                               |
-| -------------------------------- | ---------------------------------------------------------------------------------- |
-| `backend/app/main.py`            | FastAPI 앱 생성, CORS, 예외 핸들러, 도메인 라우터 등록, health check를 맡습니다.     |
-| `backend/app/core/config.py`     | 환경변수와 기본 설정을 Pydantic Settings로 읽습니다.                               |
-| `backend/app/core/database.py`   | SQLAlchemy 비동기 엔진·세션·선언형 Base·DB 의존성을 제공합니다.                    |
-| `backend/app/core/exceptions.py` | 공통 애플리케이션 예외와 일관된 오류 응답 형식을 정의합니다.                       |
-| `backend/app/seed.py`            | 개발용 DB 초기 데이터를 생성합니다.                                                |
+| 경로                             | 책임                                                                             |
+| -------------------------------- | -------------------------------------------------------------------------------- |
+| `backend/app/main.py`            | FastAPI 앱 생성, CORS, 예외 핸들러, 도메인 라우터 등록, health check를 맡습니다. |
+| `backend/app/core/config.py`     | 환경변수와 기본 설정을 Pydantic Settings로 읽습니다.                             |
+| `backend/app/core/database.py`   | SQLAlchemy 비동기 엔진·세션·선언형 Base·DB 의존성을 제공합니다.                  |
+| `backend/app/core/exceptions.py` | 공통 애플리케이션 예외와 일관된 오류 응답 형식을 정의합니다.                     |
+| `backend/app/seed.py`            | 개발용 DB 초기 데이터를 생성합니다.                                              |
 
 ### 도메인 계층
 
@@ -108,10 +108,10 @@ schemas.py   API 요청/응답 계약
 |              | `models.py`     | 상권 테이블 모델                                  |
 |              | `schemas.py`    | 상권 API 응답 모델                                |
 | `district`   | `router.py`     | 자치구 목록·코드 단건 조회 API                    |
-|              | `service.py`    | 자치구 조회 업무 흐름                              |
-|              | `repository.py` | `district` 테이블 조회                             |
-|              | `models.py`     | 자치구 테이블 모델                                 |
-|              | `schemas.py`    | 자치구 API 응답 모델                               |
+|              | `service.py`    | 자치구 조회 업무 흐름                             |
+|              | `repository.py` | `district` 테이블 조회                            |
+|              | `models.py`     | 자치구 테이블 모델                                |
+|              | `schemas.py`    | 자치구 API 응답 모델                              |
 | `industry`   | `router.py`     | 업종 목록 API 엔드포인트                          |
 |              | `service.py`    | 업종 조회 업무 흐름                               |
 |              | `repository.py` | 업종 데이터 DB 조회                               |
@@ -122,9 +122,9 @@ schemas.py   API 요청/응답 계약
 |              | `repository.py` | 매출 데이터 DB 조회                               |
 |              | `models.py`     | 매출 관련 테이블 모델                             |
 |              | `schemas.py`    | 매출 API 응답 모델                                |
-| `store`      | `router.py`     | 상권·업종·분기별 점포 요약 API                     |
-|              | `service.py`    | 점포 요약과 전분기 추이 조합                       |
-|              | `repository.py` | `store_data` 조회                                  |
+| `store`      | `router.py`     | 상권·업종·분기별 점포 요약 API                    |
+|              | `service.py`    | 점포 요약과 전분기 추이 조합                      |
+|              | `repository.py` | `store_data` 조회                                 |
 |              | `models.py`     | 점포 데이터 모델                                  |
 |              | `schemas.py`    | 점포 API 응답 모델                                |
 | `analytics`  | `router.py`     | 추천·상세 개요·패턴·경쟁·비교 API 엔드포인트      |

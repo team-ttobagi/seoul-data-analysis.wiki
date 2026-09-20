@@ -2,7 +2,7 @@
 
 ## 1. 문서 기준
 
-- 기준 브랜치/커밋: `sync` / `1433011` (2026-09-17 확인)
+- 기준 브랜치/커밋: (2026-09-20 확인)
 - 백엔드: FastAPI, 모든 도메인 API의 기본 경로는 `/api/v1`
 - 프론트엔드: `frontend/src/shared/api/client.ts`의 Axios 클라이언트
 - 응답 형식: 별도 envelope 없이 각 라우터의 Pydantic 응답 모델을 JSON으로 반환
@@ -308,14 +308,14 @@ kpis, why_explore, rankings, takeaway
 | ----------------------------------------------- | ------------------------------ | --------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
 | `/explore` `ExplorePage`                        | 최초 로드                      | `GET /api/v1/industries`                                        | 업종 selectbox의 옵션·표시명                                                                       |
 | `/explore` `ExplorePage`                        | 최초 로드                      | `GET /api/v1/districts`                                         | 자치구 selectbox의 코드·표시명                                                                     |
-| `/explore` `ExplorePage`                        | 최초 로드                      | client의 `MOCK_QUARTERS`                                       | 분기 selectbox의 `code`·표시 `value`                                                               |
+| `/explore` `ExplorePage`                        | 최초 로드                      | client의 `MOCK_QUARTERS`                                        | 분기 selectbox의 `code`·표시 `value`                                                               |
 | `/explore` `ExplorePage`                        | 업종·자치구·분기 변경          | `GET /api/v1/trade-areas/search` 또는 `GET /api/v1/trade-areas` | 검색 자동완성 후보. 자치구 선택 시 조건 검색, 미선택 시 전체 목록                                  |
 | `/explore` `ExplorePage`                        | 업종·자치구·분기·검색어 제출   | `GET /api/v1/analytics/recommendations`                         | “먼저 살펴볼 상권” 추천 카드, 점수·신호·인사이트·비교 담기 후보                                    |
 | `/district/:tradeAreaCode` `DistrictDetailPage` | 최초 진입 시 query 실행        | `GET /api/v1/trade-areas`                                       | 코드상 목록 query가 실행되지만 상권 전환 selectbox JSX는 현재 주석 처리되어 화면에는 표시되지 않음 |
 | `/district/:tradeAreaCode` `DistrictDetailPage` | 최초 진입·업종/분기 query 변경 | `GET /api/v1/trade-areas/{code}/overview`                       | 상단 KPI, 서울 순위, 탐색 근거, takeaway                                                           |
 | `/district/:tradeAreaCode` `DistrictDetailPage` | 동일 조건                      | `GET /api/v1/trade-areas/{code}/patterns`                       | WHEN/WHO/DAY 차트와 피크 배지                                                                      |
 | `/district/:tradeAreaCode` `DistrictDetailPage` | 동일 조건                      | `GET /api/v1/trade-areas/{code}/competition`                    | 경쟁 등급, 매출·거래량 수준, 경고                                                                  |
-| `/compare` `ComparePage`                        | 최초 진입·상권 추가 후보 표시  | `GET /api/v1/trade-areas`                                       | 비교 가능한 상권 추가 버튼 목록. 선택은 7개, 비교표 표시는 3개까지                               |
+| `/compare` `ComparePage`                        | 최초 진입·상권 추가 후보 표시  | `GET /api/v1/trade-areas`                                       | 비교 가능한 상권 추가 버튼 목록. 선택은 7개, 비교표 표시는 3개까지                                 |
 | `/compare` `ComparePage`                        | 선택 상권·비교 조건 변경       | `GET /api/v1/compare`                                           | 상권별 비교 매트릭스와 상세 화면 이동 링크                                                         |
 
 ### 화면에서 호출하지 않는 API
