@@ -2,7 +2,7 @@
 
 ## 1. 문서 기준
 
-- 기준 브랜치/커밋: (2026-09-20 확인)
+- 기준 브랜치/커밋: `sync` / `7302b0e` (2026-09-21 확인)
 - 백엔드: FastAPI, 모든 도메인 API의 기본 경로는 `/api/v1`
 - 프론트엔드: `frontend/src/shared/api/client.ts`의 Axios 클라이언트
 - 응답 형식: 별도 envelope 없이 각 라우터의 Pydantic 응답 모델을 JSON으로 반환
@@ -42,7 +42,7 @@
 | GET    | `/api/v1/stores/summary`                                 | 상권·업종·분기 점포 요약        | 백엔드 구현·미연동                                  |
 | GET    | `/api/v1/analytics/recommendations`                      | 탐색 점수 기준 추천 상권        | 화면 호출(탐색)                                     |
 | GET    | `/api/v1/trade-areas/{trade_area_code}/overview`         | 상권 상세 KPI·순위·요약         | 화면 호출(상세)                                     |
-| GET    | `/api/v1/trade-areas/{trade_area_code}/overview/insight` | Gemini 또는 fallback 인사이트   | 백엔드 구현·미연동                                  |
+| GET    | `/api/v1/trade-areas/{trade_area_code}/overview/insight` | Gemini 또는 fallback 인사이트   | 화면 호출(상세)                                     |
 | GET    | `/api/v1/trade-areas/{trade_area_code}/patterns`         | 시간대·연령대·성별·요일 패턴    | 화면 호출(상세)                                     |
 | GET    | `/api/v1/trade-areas/{trade_area_code}/competition`      | 경쟁 여건 등급·경고             | 화면 호출(상세)                                     |
 | GET    | `/api/v1/compare`                                        | 선택 상권의 비교 표 데이터      | 화면 호출(비교)                                     |
@@ -206,7 +206,7 @@ CompetitionScore = StoreCountScore × 0.50
                  + ClosingRateScore × 0.20
 ```
 
-성장률은 P5~P95 제한 후 정규화하고, 거래건수는 `log1p` 후 정규화합니다. 점포 수·폐업률은 역방향, 점포당 거래건수는 정방향 Min-Max로 계산합니다. 경쟁 여건이 낮음(40점 미만)일 때만 `warning`을 제공합니다. 후보가 없으면 `404`가 아니라 빈 배열입니다.
+성장률은 P5~P95 제한 후 정규화하고, 거래건수는 `log1p` 후 정규화합니다. 점포 수·폐업률은 역방향, 점포당 거래건수는 정방향 Min-Max로 계산합니다. 경쟁 여건이 나쁨(40점 미만)일 때만 `warning`을 제공합니다. 경쟁 등급은 70 이상 `좋음`, 40 이상 70 미만 `보통`, 40 미만 `나쁨`입니다. 후보가 없으면 `404`가 아니라 빈 배열입니다.
 
 현재 `ExplorePage`가 업종·자치구·분기·검색어 조건으로 호출해 “먼저 살펴볼 상권” 카드에 사용합니다. 자치구는 `/districts` 응답의 코드·이름을 사용합니다. 검색어를 입력하면 상위 7개 제한 없이 일치 후보를 모두 표시합니다.
 
@@ -230,7 +230,7 @@ kpis, why_explore, rankings, takeaway
 
 `kpis`에는 `estimated_sales`, `estimated_sales_formatted`, `transaction_count`, `transaction_count_formatted`, `seoul_rank`, `qoq_growth_rate`, `sales_percentile`, `growth_percentile`, `volume_percentile`, `store_count`, `store_count_change`, `competition_level`, `sales_level`, `volume_level`이 들어갑니다. 전분기·점포 자료가 부족한 지표는 `null`일 수 있습니다. `rankings`에는 `by_sales`, `by_volume`, `by_growth`, `by_score`별로 최대 5개 항목을 담습니다. 각 항목은 `rank`, `trade_area_code`, `trade_area_name`, `sales_formatted`, `sales_raw`, `is_current`, `score`, `growth_rate`, `transaction_count`를 포함합니다. 매출 데이터가 없으면 `404 SALES_DATA_NOT_FOUND`입니다.
 
-별도 인사이트 API 응답 전에는 `takeaway.summary`에 `AI 인사이트 생성 중입니다.`라는 호환용 문구가 들어갑니다. 현재 화면 클라이언트는 이 API만 호출하므로 실제 Gemini 결과는 화면에 반영되지 않습니다.
+별도 인사이트 API 응답 전에는 `takeaway.summary`에 `AI 인사이트 생성 중입니다.`라는 호환용 문구가 들어갑니다. 현재 화면은 overview와 별도로 인사이트 API를 호출해 응답이 도착하면 요약 문장을 교체합니다.
 
 현재 `DistrictDetailPage`에서 KPI, 순위 탭, 탐색 근거, 요약 카드에 사용합니다.
 
@@ -238,19 +238,20 @@ kpis, why_explore, rankings, takeaway
 
 `GET /api/v1/trade-areas/{trade_area_code}/overview/insight`
 
-요청 파라미터는 상세 개요 API와 같습니다. 응답 필드는 세 개입니다.
+요청 파라미터는 상세 개요 API와 같습니다. 응답 필드는 네 개입니다.
 
 ```json
 {
   "summary": "강남 마이스 관광특구는 성장성과 거래 활성도가 높은 상권입니다.",
   "source": "gemini",
-  "status": "generated"
+  "status": "generated",
+  "extreme": false
 }
 ```
 
-`GEMINI_ENABLED=false`, API Key 누락, 초기화 실패, timeout·재시도 초과, 응답 검증 실패가 발생하면 결정론적 문장을 반환하고 `source: "fallback"`, `status: "fallback"`으로 표시합니다. 현재 구현은 `Semaphore`로 동시 요청을 제한하고, 요청 간 최소 간격 lock·재시도·`asyncio.wait_for` timeout을 사용합니다. 메모리 작업 큐, 동일 key 중복 요청 차단, 인사이트 결과 TTL 캐시와 DB/영속 저장은 아직 없습니다. 9월 15일 스크럼의 큐·중복 차단·TTL 내용은 운영 개선안입니다.
+`GEMINI_ENABLED=false`, API Key 누락, 초기화 실패, timeout·재시도 초과, 응답 검증 실패가 발생하면 결정론적 문장을 반환하고 `source: "fallback"`, `status: "fallback"`으로 표시합니다. `summary`는 태그를 포함해 최대 120자이며, 한 문장 또는 두 문장으로 반환됩니다. `extreme`은 생성 성공 여부와 독립적으로 주요 지표의 이례적인 변동 여부를 나타냅니다. 현재 구현은 `Semaphore`로 동시 요청을 제한하고, 요청 간 최소 간격 lock·재시도·`asyncio.wait_for` timeout을 사용합니다. 메모리 작업 큐, 동일 key 중복 요청 차단, 인사이트 결과 TTL 캐시와 DB/영속 저장은 아직 없습니다. 9월 15일 스크럼의 큐·중복 차단·TTL 내용은 운영 개선안입니다.
 
-현재 `frontend/src/shared/api/client.ts`에 해당 메서드가 없으므로 화면에서는 미연동입니다.
+현재 `frontend/src/shared/api/client.ts`의 `getDistrictOverviewInsight()`와 `DistrictDetailPage`가 이 endpoint를 호출합니다. 생성 중에는 overview의 고정 문구를 유지하고, 응답 도착 후 실제 `summary`를 표시합니다.
 
 ### 5.4 소비 패턴
 
@@ -277,7 +278,7 @@ kpis, why_explore, rankings, takeaway
   "trade_area_code": "3001496",
   "store_count": 134,
   "qoq_store_change": 12,
-  "competition_level": "높음",
+  "competition_level": "좋음",
   "sales_level": "높음",
   "volume_level": "보통",
   "warning_text": null
@@ -313,6 +314,7 @@ kpis, why_explore, rankings, takeaway
 | `/explore` `ExplorePage`                        | 업종·자치구·분기·검색어 제출   | `GET /api/v1/analytics/recommendations`                         | “먼저 살펴볼 상권” 추천 카드, 점수·신호·인사이트·비교 담기 후보                                    |
 | `/district/:tradeAreaCode` `DistrictDetailPage` | 최초 진입 시 query 실행        | `GET /api/v1/trade-areas`                                       | 코드상 목록 query가 실행되지만 상권 전환 selectbox JSX는 현재 주석 처리되어 화면에는 표시되지 않음 |
 | `/district/:tradeAreaCode` `DistrictDetailPage` | 최초 진입·업종/분기 query 변경 | `GET /api/v1/trade-areas/{code}/overview`                       | 상단 KPI, 서울 순위, 탐색 근거, takeaway                                                           |
+| `/district/:tradeAreaCode` `DistrictDetailPage` | 동일 조건                      | `GET /api/v1/trade-areas/{code}/overview/insight`               | overview 대기 문구를 Gemini 또는 fallback 요약으로 교체                                            |
 | `/district/:tradeAreaCode` `DistrictDetailPage` | 동일 조건                      | `GET /api/v1/trade-areas/{code}/patterns`                       | WHEN/WHO/DAY 차트와 피크 배지                                                                      |
 | `/district/:tradeAreaCode` `DistrictDetailPage` | 동일 조건                      | `GET /api/v1/trade-areas/{code}/competition`                    | 경쟁 등급, 매출·거래량 수준, 경고                                                                  |
 | `/compare` `ComparePage`                        | 최초 진입·상권 추가 후보 표시  | `GET /api/v1/trade-areas`                                       | 비교 가능한 상권 추가 버튼 목록. 선택은 7개, 비교표 표시는 3개까지                                 |
@@ -322,7 +324,7 @@ kpis, why_explore, rankings, takeaway
 
 현재 `client.ts`에 메서드가 없어 아래 API는 백엔드에 구현되어 있어도 브라우저 화면에서 호출하지 않습니다.
 
-`/trade-areas/{code}`, `/industries/{code}`, `/districts/{code}`, `/sales/summary`, `/stores/summary`, `/trade-areas/{code}/overview/insight`
+`/trade-areas/{code}`, `/industries/{code}`, `/districts/{code}`, `/sales/summary`, `/stores/summary`
 
 또한 `/health`는 프론트 API 클라이언트가 호출하지 않고 운영자가 `curl` 등으로 확인합니다.
 
@@ -343,9 +345,9 @@ kpis, why_explore, rankings, takeaway
 
 1. **검색 응답 필드**: `/trade-areas`는 백엔드 원 필드(`trdar_cd` 등)를 반환하지만 프론트 `getTradeAreas`가 `code`, `name`, `district_code`, `district_name`으로 변환합니다. `/trade-areas/search`는 처음부터 `code`, `name`, `district_code`, `district_name`을 반환합니다.
 2. **패턴 필드**: 백엔드는 연령과 성별을 분리하고 `primary_age_group`을 사용합니다. 프론트 타입은 `primary_target` 및 연령×성별 필드를 기대합니다.
-3. **Gemini 인사이트**: 백엔드 `/overview/insight`는 구현되었지만 프론트 호출 메서드와 화면 상태가 없습니다.
-4. **비교 조건**: 비교 화면은 현재 업종 `CS100010`, 분기 `20254`를 고정하고 탐색 화면의 선택값을 공유하지 않습니다.
-5. **Mock 정책**: 일반 Mock 데이터는 `DEV` 환경이면서 `VITE_USE_MOCK_API=true`일 때만 명시적으로 사용합니다. 그 외 404·422·500·네트워크·timeout은 성공 데이터로 바꾸지 않고 호출부에 전달합니다. 단, `getQuarters()`는 분기 목록의 반복 DB 스캔을 피하기 위해 환경과 관계없이 결정적 `MOCK_QUARTERS`를 반환하고, `getIndustries()`·`getTradeAreas()`는 실제 API를 호출합니다.
+3. **Gemini 인사이트**: `DistrictDetailPage`가 `/overview/insight`를 별도로 호출하지만, 프론트 `DistrictOverviewInsight` 타입에는 백엔드가 반환하는 `extreme` 필드가 아직 없습니다.
+
+4. **Mock 정책**: 일반 Mock 데이터는 `DEV` 환경이면서 `VITE_USE_MOCK_API=true`일 때만 명시적으로 사용합니다. 그 외 404·422·500·네트워크·timeout은 성공 데이터로 바꾸지 않고 호출부에 전달합니다. 단, `getQuarters()`는 분기 목록의 반복 DB 스캔을 피하기 위해 환경과 관계없이 결정적 `MOCK_QUARTERS`를 반환하고, `getIndustries()`·`getTradeAreas()`는 실제 API를 호출합니다.
 
 ## 9. 테스트 기준과 알려진 제한
 

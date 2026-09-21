@@ -2,7 +2,7 @@
 
 서울 상권 데이터를 탐색·상세 분석·비교하는 풀스택 애플리케이션의 구조와 주요 파일 책임을 정리합니다.
 
-- **기준 코드**: (2026-09-20 확인)
+- **기준 코드**: `sync` 브랜치 `7302b0e` (2026-09-21 확인)
 - **범위**: 최신 화면·API 연동과 현재 백엔드 구조
 
 ## 1. 전체 구조
@@ -80,13 +80,13 @@ Mock 데이터는 `VITE_USE_MOCK_API=true`인 개발 환경에서만 명시적�
 
 ### 애플리케이션 공통 계층
 
-| 경로                             | 책임                                                                             |
-| -------------------------------- | -------------------------------------------------------------------------------- |
-| `backend/app/main.py`            | FastAPI 앱 생성, CORS, 예외 핸들러, 도메인 라우터 등록, health check를 맡습니다. |
-| `backend/app/core/config.py`     | 환경변수와 기본 설정을 Pydantic Settings로 읽습니다.                             |
-| `backend/app/core/database.py`   | SQLAlchemy 비동기 엔진·세션·선언형 Base·DB 의존성을 제공합니다.                  |
-| `backend/app/core/exceptions.py` | 공통 애플리케이션 예외와 일관된 오류 응답 형식을 정의합니다.                     |
-| `backend/app/seed.py`            | 개발용 DB 초기 데이터를 생성합니다.                                              |
+| 경로                                    | 책임                                                                             |
+| --------------------------------------- | -------------------------------------------------------------------------------- |
+| `backend/app/main.py`                   | FastAPI 앱 생성, CORS, 예외 핸들러, 도메인 라우터 등록, health check를 맡습니다. |
+| `backend/app/core/config.py`            | 환경변수와 기본 설정을 Pydantic Settings로 읽습니다.                             |
+| `backend/app/core/database.py`          | SQLAlchemy 비동기 엔진·세션·선언형 Base·DB 의존성을 제공합니다.                  |
+| `backend/app/core/exceptions.py`        | 공통 애플리케이션 예외와 일관된 오류 응답 형식을 정의합니다.                     |
+| `backend/app/scripts/sync_quarterly.py` | 서울 열린데이터의 한 분기 매출·점포 데이터를 수집하고 순서대로 적재합니다.       |
 
 ### 도메인 계층
 
@@ -135,20 +135,21 @@ schemas.py   API 요청/응답 계약
 
 ## 5. 주요 API와 화면 매핑
 
-| 화면 | 프론트 API 함수                | 백엔드 엔드포인트                            |
-| ---- | ------------------------------ | -------------------------------------------- |
-| 탐색 | `api.getIndustries()`          | `GET /api/v1/industries`                     |
-| 탐색 | `api.getDistricts()`           | `GET /api/v1/districts`                      |
-| 탐색 | `api.getQuarters()`            | `GET /api/v1/sales/quarters`                 |
-| 탐색 | `api.searchTradeAreas()`       | `GET /api/v1/trade-areas/search`             |
-| 탐색 | `api.getTradeAreas()`          | `GET /api/v1/trade-areas`                    |
-| 탐색 | `api.getRecommendations()`     | `GET /api/v1/analytics/recommendations`      |
-| 상세 | `api.getDistrictOverview()`    | `GET /api/v1/trade-areas/{code}/overview`    |
-| 상세 | `api.getDistrictPatterns()`    | `GET /api/v1/trade-areas/{code}/patterns`    |
-| 상세 | `api.getDistrictCompetition()` | `GET /api/v1/trade-areas/{code}/competition` |
-| 비교 | `api.getCompareData()`         | `GET /api/v1/compare`                        |
+| 화면 | 프론트 API 함수                    | 백엔드 엔드포인트                                 |
+| ---- | ---------------------------------- | ------------------------------------------------- |
+| 탐색 | `api.getIndustries()`              | `GET /api/v1/industries`                          |
+| 탐색 | `api.getDistricts()`               | `GET /api/v1/districts`                           |
+| 탐색 | `api.getQuarters()`                | client의 결정적 `MOCK_QUARTERS`                   |
+| 탐색 | `api.searchTradeAreas()`           | `GET /api/v1/trade-areas/search`                  |
+| 탐색 | `api.getTradeAreas()`              | `GET /api/v1/trade-areas`                         |
+| 탐색 | `api.getRecommendations()`         | `GET /api/v1/analytics/recommendations`           |
+| 상세 | `api.getDistrictOverview()`        | `GET /api/v1/trade-areas/{code}/overview`         |
+| 상세 | `api.getDistrictOverviewInsight()` | `GET /api/v1/trade-areas/{code}/overview/insight` |
+| 상세 | `api.getDistrictPatterns()`        | `GET /api/v1/trade-areas/{code}/patterns`         |
+| 상세 | `api.getDistrictCompetition()`     | `GET /api/v1/trade-areas/{code}/competition`      |
+| 비교 | `api.getCompareData()`             | `GET /api/v1/compare`                             |
 
-탐색 화면은 메타데이터 API에서 업종·자치구·분기를 받아 추천 API에 보낸다. 자치구를 선택하면 `/trade-areas/search`가 점수 산출 가능한 상권으로 후보를 좁히고, 상권명 키워드는 프론트에서 부분 일치로 거른다. 추천 점수는 동일 분기·동일 업종의 서울 전체 상권으로 계산한 뒤 지역·검색어로 후보를 제한한다. 검색어가 없을 때는 상위 7개를, 검색어가 있으면 일치 후보를 모두 반환한다. 비교함에는 최대 7개를 담을 수 있지만 비교표에는 최대 3개만 표시한다. 비교 화면의 업종·분기 기본값은 `CS100010`·`20254`다.
+탐색 화면은 메타데이터 API에서 업종·자치구를 받고, 분기는 client의 결정적 `MOCK_QUARTERS`에서 준비해 추천 API에 보낸다. 자치구를 선택하면 `/trade-areas/search`가 점수 산출 가능한 상권으로 후보를 좁히고, 상권명 키워드는 프론트에서 부분 일치로 거른다. 추천 점수는 동일 분기·동일 업종의 서울 전체 상권으로 계산한 뒤 지역·검색어로 후보를 제한한다. 검색어가 없을 때는 상위 7개를, 검색어가 있으면 일치 후보를 모두 반환한다. 비교함에는 최대 7개를 담을 수 있지만 비교표에는 최대 3개만 표시한다. 비교 화면의 업종·분기 기본값은 `CS100010`·`20254`다.
 
 ## 6. 핵심 업무 규칙
 
