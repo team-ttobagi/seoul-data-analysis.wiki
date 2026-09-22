@@ -2,13 +2,15 @@
 
 서울 상권 데이터를 탐색·상세 분석·비교하는 풀스택 애플리케이션의 구조와 주요 파일 책임을 정리합니다.
 
-- **기준 코드**: `sync` 브랜치 `7302b0e` (2026-09-21 확인)
+- **최종 업데이트**: 2026-09-22
+- **버전**: 4
+- **최근 반영**: 탐색·비교 조건 공유, 화면별 도움말 모달, 산출 로직 모달 분리, 상세 percentile 필드 보강과 소수점 보존 규칙
 - **범위**: 최신 화면·API 연동과 현재 백엔드 구조
 
 ## 1. 전체 구조
 
 ```text
-SPOT RADAR/
+analysis-team/
 ├── frontend/                 # React 화면, 상태, API 호출
 │   └── src/
 │       ├── app/              # 앱 조립과 라우팅
@@ -19,7 +21,9 @@ SPOT RADAR/
 │       ├── core/             # 설정, DB, 공통 예외
 │       └── domain/           # 업무 도메인별 API·서비스·저장소·스키마
 ├── docs/                     # 지표 정의와 프로젝트 계획
-└── README.md                 # 프로젝트 소개 및 실행 안내
+├── agency-agents/            # 제품 런타임과 분리된 에이전트 문서/라이브러리
+├── README.md                 # 프로젝트 소개 및 실행 안내
+└── ARCHITECTURE.md           # 이 문서
 ```
 
 ## 2. 데이터 요청 흐름
@@ -49,44 +53,47 @@ Mock 데이터는 `VITE_USE_MOCK_API=true`인 개발 환경에서만 명시적�
 | `frontend/src/main.tsx`             | React 애플리케이션의 브라우저 진입점. `App`을 DOM에 마운트합니다.                  |
 | `frontend/src/App.tsx`              | 앱의 최상위 컴포넌트. 현재 라우터를 렌더링합니다.                                  |
 | `frontend/src/app/router/index.tsx` | React Router 경로, 공통 `Header`/`Footer`, React Query `QueryClient`를 조립합니다. |
-| `frontend/index.html`               | Vite의 HTML 진입 문서입니다.                                                       |
+| `frontend/index.html`               | Vite의 HTML 진입 문서입니다.                                                        |
 | `frontend/vite.config.ts`           | Vite 개발 서버와 빌드 설정입니다.                                                  |
 | `frontend/src/index.css`            | 전역 CSS와 디자인 시스템의 기본 스타일을 정의합니다.                               |
 
 ### 화면
 
-| 경로                                                 | 책임                                                                                  |
-| ---------------------------------------------------- | ------------------------------------------------------------------------------------- |
-| `frontend/src/pages/explore/ExplorePage.tsx`         | 업종·지역·분기 필터, 추천 상권 목록, 비교 선택, 상세 화면 이동을 맡습니다.            |
-| `frontend/src/pages/district/DistrictDetailPage.tsx` | 상권 상세 KPI, 순위, 소비 패턴, 경쟁 정보를 조회하고 시각화 컴포넌트에 전달합니다.    |
+| 경로                                                 | 책임                                                                               |
+| ---------------------------------------------------- | ---------------------------------------------------------------------------------- |
+| `frontend/src/pages/explore/ExplorePage.tsx`         | 업종·지역·분기 필터, 추천 상권 목록, 비교 선택, 상세 화면 이동을 맡습니다.           |
+| `frontend/src/pages/district/DistrictDetailPage.tsx` | 상권 상세 KPI, 순위, 소비 패턴, 경쟁 정보를 조회하고 시각화 컴포넌트에 전달합니다. |
 | `frontend/src/pages/compare/ComparePage.tsx`         | 최대 7개를 비교함에 보관하고, 비교 매트릭스에는 선택한 상권 중 최대 3개를 표시합니다. |
 
 페이지는 화면 상태와 데이터 조회를 조정하는 곳입니다. 점수 계산, API URL 조립, 재사용 가능한 시각화 구현은 페이지에 넣지 않습니다.
 
 ### 공통 계층
 
-| 경로                                  | 책임                                                                                           |
-| ------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| 경로                                  | 책임                                                                                                            |
+| ------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
 | `frontend/src/shared/api/client.ts`   | 백엔드 API 호출, 상권 검색 응답의 키워드 필터링·필드 변환, 개발용 Mock 선택을 한곳에 모읍니다. |
-| `frontend/src/shared/api/mockData.ts` | 개발·데모용 결정적 mock 데이터와 조회 함수를 둡니다.                                           |
-| `frontend/src/shared/types/index.ts`  | 프론트엔드가 사용하는 도메인·응답 TypeScript 타입의 기준입니다.                                |
-| `frontend/src/shared/lib/store.ts`    | Zustand로 비교함의 선택 상권 목록과 추가·삭제·토글 규칙을 관리합니다.                          |
-| `frontend/src/shared/ui/Header.tsx`   | 전역 헤더, 네비게이션, 비교함 개수, 산출 로직 모달을 표시합니다.                               |
-| `frontend/src/shared/ui/Charts.tsx`   | 순위·시간대·연령/성별·요일 데이터의 공통 시각화 컴포넌트입니다.                                |
-| `frontend/src/shared/ui/Signals.tsx`  | 성장·거래·경쟁 시그널과 점수 배지를 표시합니다.                                                |
-| `frontend/src/shared/lib/format.ts`   | 0과 null/undefined를 구분해 퍼센트·개수·분기 표시값을 포맷합니다.                              |
+| `frontend/src/shared/api/mockData.ts` | 개발·데모용 결정적 mock 데이터와 조회 함수를 둡니다.                                                   |
+| `frontend/src/shared/types/index.ts`  | 프론트엔드가 사용하는 도메인·응답 TypeScript 타입의 기준입니다.                                                 |
+| `frontend/src/shared/lib/store.ts`    | Zustand로 비교함의 선택 상권 목록과 추가·삭제·토글 규칙을 관리합니다.                                           |
+| `frontend/src/shared/ui/Header.tsx`   | 전역 헤더, 네비게이션, 비교함 개수, 산출 로직 모달과 화면 도움말 진입점을 표시합니다.                         |
+| `frontend/src/shared/ui/MethodologyModal.tsx` | 탐색 점수·경쟁 점수의 가중치와 산출 근거·한계를 별도 모달로 표시합니다.                                      |
+| `frontend/src/shared/ui/PageGuideModal.tsx` | 현재 탐색·상세·비교 화면의 사용법과 실제 화면 캡처를 드래그 가능한 모달로 표시합니다.                         |
+| `frontend/src/shared/lib/useDraggablePosition.ts` | 모달의 드래그 위치와 열림 시 초기 위치를 관리합니다.                                                           |
+| `frontend/src/shared/ui/Charts.tsx`   | 순위·시간대·연령/성별·요일 데이터의 공통 시각화 컴포넌트입니다.                                                 |
+| `frontend/src/shared/ui/Signals.tsx`  | 성장·거래·경쟁 시그널과 점수 배지를 표시합니다.                                           |
+| `frontend/src/shared/lib/format.ts`   | 0과 null/undefined를 구분해 퍼센트·개수·분기 표시값을 포맷합니다.                           |
 
 ## 4. Backend 파일별 책임
 
 ### 애플리케이션 공통 계층
 
-| 경로                                    | 책임                                                                             |
-| --------------------------------------- | -------------------------------------------------------------------------------- |
-| `backend/app/main.py`                   | FastAPI 앱 생성, CORS, 예외 핸들러, 도메인 라우터 등록, health check를 맡습니다. |
-| `backend/app/core/config.py`            | 환경변수와 기본 설정을 Pydantic Settings로 읽습니다.                             |
-| `backend/app/core/database.py`          | SQLAlchemy 비동기 엔진·세션·선언형 Base·DB 의존성을 제공합니다.                  |
-| `backend/app/core/exceptions.py`        | 공통 애플리케이션 예외와 일관된 오류 응답 형식을 정의합니다.                     |
-| `backend/app/scripts/sync_quarterly.py` | 서울 열린데이터의 한 분기 매출·점포 데이터를 수집하고 순서대로 적재합니다.       |
+| 경로                             | 책임                                                                               |
+| -------------------------------- | ---------------------------------------------------------------------------------- |
+| `backend/app/main.py`            | FastAPI 앱 생성, CORS, 예외 핸들러, 도메인 라우터 등록, health check를 맡습니다.     |
+| `backend/app/core/config.py`     | 환경변수와 기본 설정을 Pydantic Settings로 읽습니다.                               |
+| `backend/app/core/database.py`   | SQLAlchemy 비동기 엔진·세션·선언형 Base·DB 의존성을 제공합니다.                    |
+| `backend/app/core/exceptions.py` | 공통 애플리케이션 예외와 일관된 오류 응답 형식을 정의합니다.                       |
+| `backend/app/scripts/sync_quarterly.py` | 서울 열린데이터의 한 분기 매출·점포 데이터를 수집하고 순서대로 적재합니다.             |
 
 ### 도메인 계층
 
@@ -108,10 +115,10 @@ schemas.py   API 요청/응답 계약
 |              | `models.py`     | 상권 테이블 모델                                  |
 |              | `schemas.py`    | 상권 API 응답 모델                                |
 | `district`   | `router.py`     | 자치구 목록·코드 단건 조회 API                    |
-|              | `service.py`    | 자치구 조회 업무 흐름                             |
-|              | `repository.py` | `district` 테이블 조회                            |
-|              | `models.py`     | 자치구 테이블 모델                                |
-|              | `schemas.py`    | 자치구 API 응답 모델                              |
+|              | `service.py`    | 자치구 조회 업무 흐름                              |
+|              | `repository.py` | `district` 테이블 조회                             |
+|              | `models.py`     | 자치구 테이블 모델                                 |
+|              | `schemas.py`    | 자치구 API 응답 모델                               |
 | `industry`   | `router.py`     | 업종 목록 API 엔드포인트                          |
 |              | `service.py`    | 업종 조회 업무 흐름                               |
 |              | `repository.py` | 업종 데이터 DB 조회                               |
@@ -122,9 +129,9 @@ schemas.py   API 요청/응답 계약
 |              | `repository.py` | 매출 데이터 DB 조회                               |
 |              | `models.py`     | 매출 관련 테이블 모델                             |
 |              | `schemas.py`    | 매출 API 응답 모델                                |
-| `store`      | `router.py`     | 상권·업종·분기별 점포 요약 API                    |
-|              | `service.py`    | 점포 요약과 전분기 추이 조합                      |
-|              | `repository.py` | `store_data` 조회                                 |
+| `store`      | `router.py`     | 상권·업종·분기별 점포 요약 API                     |
+|              | `service.py`    | 점포 요약과 전분기 추이 조합                       |
+|              | `repository.py` | `store_data` 조회                                  |
 |              | `models.py`     | 점포 데이터 모델                                  |
 |              | `schemas.py`    | 점포 API 응답 모델                                |
 | `analytics`  | `router.py`     | 추천·상세 개요·패턴·경쟁·비교 API 엔드포인트      |
@@ -135,21 +142,21 @@ schemas.py   API 요청/응답 계약
 
 ## 5. 주요 API와 화면 매핑
 
-| 화면 | 프론트 API 함수                    | 백엔드 엔드포인트                                 |
-| ---- | ---------------------------------- | ------------------------------------------------- |
-| 탐색 | `api.getIndustries()`              | `GET /api/v1/industries`                          |
-| 탐색 | `api.getDistricts()`               | `GET /api/v1/districts`                           |
-| 탐색 | `api.getQuarters()`                | client의 결정적 `MOCK_QUARTERS`                   |
-| 탐색 | `api.searchTradeAreas()`           | `GET /api/v1/trade-areas/search`                  |
-| 탐색 | `api.getTradeAreas()`              | `GET /api/v1/trade-areas`                         |
-| 탐색 | `api.getRecommendations()`         | `GET /api/v1/analytics/recommendations`           |
-| 상세 | `api.getDistrictOverview()`        | `GET /api/v1/trade-areas/{code}/overview`         |
+| 화면 | 프론트 API 함수                | 백엔드 엔드포인트                            |
+| ---- | ------------------------------ | -------------------------------------------- |
+| 탐색 | `api.getIndustries()`          | `GET /api/v1/industries`                     |
+| 탐색 | `api.getDistricts()`           | `GET /api/v1/districts`                      |
+| 탐색 | `api.getQuarters()`            | client의 결정적 `MOCK_QUARTERS`              |
+| 탐색 | `api.searchTradeAreas()`       | `GET /api/v1/trade-areas/search`             |
+| 탐색 | `api.getTradeAreas()`          | `GET /api/v1/trade-areas`                    |
+| 탐색 | `api.getRecommendations()`     | `GET /api/v1/analytics/recommendations`      |
+| 상세 | `api.getDistrictOverview()`    | `GET /api/v1/trade-areas/{code}/overview`    |
 | 상세 | `api.getDistrictOverviewInsight()` | `GET /api/v1/trade-areas/{code}/overview/insight` |
-| 상세 | `api.getDistrictPatterns()`        | `GET /api/v1/trade-areas/{code}/patterns`         |
-| 상세 | `api.getDistrictCompetition()`     | `GET /api/v1/trade-areas/{code}/competition`      |
-| 비교 | `api.getCompareData()`             | `GET /api/v1/compare`                             |
+| 상세 | `api.getDistrictPatterns()`    | `GET /api/v1/trade-areas/{code}/patterns`    |
+| 상세 | `api.getDistrictCompetition()` | `GET /api/v1/trade-areas/{code}/competition` |
+| 비교 | `api.getCompareData()`         | `GET /api/v1/compare`                        |
 
-탐색 화면은 메타데이터 API에서 업종·자치구를 받고, 분기는 client의 결정적 `MOCK_QUARTERS`에서 준비해 추천 API에 보낸다. 자치구를 선택하면 `/trade-areas/search`가 점수 산출 가능한 상권으로 후보를 좁히고, 상권명 키워드는 프론트에서 부분 일치로 거른다. 추천 점수는 동일 분기·동일 업종의 서울 전체 상권으로 계산한 뒤 지역·검색어로 후보를 제한한다. 검색어가 없을 때는 상위 7개를, 검색어가 있으면 일치 후보를 모두 반환한다. 비교함에는 최대 7개를 담을 수 있지만 비교표에는 최대 3개만 표시한다. 비교 화면의 업종·분기 기본값은 `CS100010`·`20254`다.
+탐색 화면은 메타데이터 API에서 업종·자치구를 받고, 분기는 client의 결정적 `MOCK_QUARTERS`에서 준비해 추천 API에 보낸다. 자치구를 선택하면 `/trade-areas/search`가 점수 산출 가능한 상권으로 후보를 좁히고, 상권명 키워드는 프론트에서 부분 일치로 거른다. 추천 점수는 동일 분기·동일 업종의 서울 전체 상권으로 계산한 뒤 지역·검색어로 후보를 제한한다. 검색어가 없을 때는 상위 7개를, 검색어가 있으면 일치 후보를 모두 반환한다. 비교함에는 최대 7개를 담을 수 있지만 비교표에는 최대 3개만 표시한다. 탐색에서 선택한 업종·분기는 Zustand를 통해 비교 화면과 공유하고, 조건을 바꾸면 비교함 초기화 확인을 거친다.
 
 ## 6. 핵심 업무 규칙
 
