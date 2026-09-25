@@ -10,7 +10,7 @@
 ## 1. 전체 구조
 
 ```text
-analysis-team/
+SPOT RADAR/
 ├── frontend/                 # React 화면, 상태, API 호출
 │   └── src/
 │       ├── app/              # 앱 조립과 라우팅
@@ -20,10 +20,7 @@ analysis-team/
 │   └── app/
 │       ├── core/             # 설정, DB, 공통 예외
 │       └── domain/           # 업무 도메인별 API·서비스·저장소·스키마
-├── docs/                     # 지표 정의와 프로젝트 계획
-├── agency-agents/            # 제품 런타임과 분리된 에이전트 문서/라이브러리
-├── README.md                 # 프로젝트 소개 및 실행 안내
-└── ARCHITECTURE.md           # 이 문서
+└── README.md                 # 프로젝트 소개 및 실행 안내
 ```
 
 ## 2. 데이터 요청 흐름
@@ -172,7 +169,7 @@ CompetitionScore = StoreCountScore × 0.50
                  + ClosingRateScore × 0.20
 ```
 
-관련 기준은 `backend/app/domain/analytics/service.py`, 프론트 mock 반영값은 `frontend/src/shared/api/mockData.ts`, 공식 지표 정의는 `docs/상권 분석 지표 산출 정의서.md`에 있습니다.
+관련 기준은 `backend/app/domain/analytics/service.py`, 프론트 mock 반영값은 `frontend/src/shared/api/mockData.ts`, 공식 지표 정의는 `상권 분석 지표 산출 정의서.md`에 있습니다.
 
 ## 7. 변경 시 지켜야 할 의존성 규칙
 
@@ -183,12 +180,3 @@ CompetitionScore = StoreCountScore × 0.50
 5. 공통 UI는 `shared/ui`, 특정 화면에서만 쓰는 UI는 해당 page 폴더에 둡니다.
 6. 경쟁 위험은 디자인 규칙상 빨간색을 사용하고, 일반 강조에는 네온 라임을 사용합니다.
 
-## 8. 현재 구조에서 다음에 개선하기 좋은 지점
-
-- 백엔드 도메인 폴더에 `__init__.py`를 명시해 패키지 경계를 더 분명하게 만들기
-- 프론트 페이지에 섞인 API 쿼리와 화면 표시 로직을 `features/` 또는 페이지별 hooks로 분리하기
-- 백엔드와 프론트의 응답 계약을 OpenAPI 생성 타입 또는 공유 스키마로 자동 동기화하기
-- `analytics/service.py`의 하드코딩 후보 데이터를 repository/분석 파이프라인으로 단계적으로 이동하기
-- CORS의 `allow_origins=["*"]`를 운영 환경 설정값으로 제한하기
-
-위 항목은 현재 동작을 바꾸지 않고 적용할 수 있는 개선 후보입니다. 우선순위는 API 계약 자동화 → 분석 데이터 분리 → 프론트 feature 분리 순서로 둡니다.
