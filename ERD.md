@@ -2,9 +2,8 @@
 
 - 기준: 사용자가 제공한 PostgreSQL 스키마
 - 범위: 관계·키·분석 단위를 설명합니다. 실행 가능한 DDL은 아닙니다.
-- **최종 업데이트**: 2026-09-22
-- **버전**: 4
-- 스키마 영향: 9월 21~22일 추가 커밋은 인사이트 분석·검증, percentile 응답, API 호출 조건, 도움말 UI 변경이며 ERD의 테이블·관계는 변경하지 않습니다.
+- **최종 업데이트**: 2026-09-26
+- **버전**: 5
 - 용량 최적화 반영: 2026-09-20 Supabase 점검 결과를 반영해 금액은 `bigint`, 거래건수·식별자는 `integer`, 점포 수·점포 증감 수는 `smallint`를 기본 타입으로 기록합니다.
 
 ## 전체 관계
@@ -13,8 +12,10 @@
 erDiagram
     DISTRICT ||--o{ TRADE_AREA : "소속 자치구"
     TRADE_AREA_TYPE ||--o{ TRADE_AREA : "상권 구분"
+
     TRADE_AREA ||--o{ SALES_DATA : "분기·업종별 매출"
     SERVICE_INDUSTRY ||--o{ SALES_DATA : "분석 업종"
+
     TRADE_AREA ||--o{ STORE_DATA : "분기·업종별 점포"
     SERVICE_INDUSTRY ||--o{ STORE_DATA : "분석 업종"
 
@@ -41,26 +42,84 @@ erDiagram
     }
 
     SALES_DATA {
-        integer sales_id PK "매출 식별자"
+        int8 sales_id PK "매출 식별자"
         varchar stdr_yyqu_cd "기준 년분기 코드"
         varchar trdar_cd FK "상권 코드"
         varchar svc_induty_cd FK "서비스 업종 코드"
-        bigint thsmon_selng_amt "분기 매출 금액"
-        integer thsmon_selng_co "분기 매출 거래건수"
+
+        int8 thsmon_selng_amt "분기 매출 금액"
+        int4 thsmon_selng_co "분기 매출 거래건수"
+
+        int8 mdwk_selng_amt "주중 매출 금액"
+        int8 wkend_selng_amt "주말 매출 금액"
+        int4 mdwk_selng_co "주중 매출 거래건수"
+        int4 wkend_selng_co "주말 매출 거래건수"
+
+        int8 mon_selng_amt "월요일 매출 금액"
+        int8 tues_selng_amt "화요일 매출 금액"
+        int8 wed_selng_amt "수요일 매출 금액"
+        int8 thur_selng_amt "목요일 매출 금액"
+        int8 fri_selng_amt "금요일 매출 금액"
+        int8 sat_selng_amt "토요일 매출 금액"
+        int8 sun_selng_amt "일요일 매출 금액"
+
+        int4 mon_selng_co "월요일 매출 거래건수"
+        int4 tues_selng_co "화요일 매출 거래건수"
+        int4 wed_selng_co "수요일 매출 거래건수"
+        int4 thur_selng_co "목요일 매출 거래건수"
+        int4 fri_selng_co "금요일 매출 거래건수"
+        int4 sat_selng_co "토요일 매출 거래건수"
+        int4 sun_selng_co "일요일 매출 거래건수"
+
+        int8 tmzon_00_06_selng_amt "00~06시 매출 금액"
+        int8 tmzon_06_11_selng_amt "06~11시 매출 금액"
+        int8 tmzon_11_14_selng_amt "11~14시 매출 금액"
+        int8 tmzon_14_17_selng_amt "14~17시 매출 금액"
+        int8 tmzon_17_21_selng_amt "17~21시 매출 금액"
+        int8 tmzon_21_24_selng_amt "21~24시 매출 금액"
+
+        int4 tmzon_00_06_selng_co "00~06시 매출 거래건수"
+        int4 tmzon_06_11_selng_co "06~11시 매출 거래건수"
+        int4 tmzon_11_14_selng_co "11~14시 매출 거래건수"
+        int4 tmzon_14_17_selng_co "14~17시 매출 거래건수"
+        int4 tmzon_17_21_selng_co "17~21시 매출 거래건수"
+        int4 tmzon_21_24_selng_co "21~24시 매출 거래건수"
+
+        int8 ml_selng_amt "남성 매출 금액"
+        int8 fml_selng_amt "여성 매출 금액"
+        int4 ml_selng_co "남성 매출 거래건수"
+        int4 fml_selng_co "여성 매출 거래건수"
+
+        int8 agrde_10_selng_amt "10대 매출 금액"
+        int8 agrde_20_selng_amt "20대 매출 금액"
+        int8 agrde_30_selng_amt "30대 매출 금액"
+        int8 agrde_40_selng_amt "40대 매출 금액"
+        int8 agrde_50_selng_amt "50대 매출 금액"
+        int8 agrde_60_above_selng_amt "60대 이상 매출 금액"
+
+        int4 agrde_10_selng_co "10대 매출 거래건수"
+        int4 agrde_20_selng_co "20대 매출 거래건수"
+        int4 agrde_30_selng_co "30대 매출 거래건수"
+        int4 agrde_40_selng_co "40대 매출 거래건수"
+        int4 agrde_50_selng_co "50대 매출 거래건수"
+        int4 agrde_60_above_selng_co "60대 이상 매출 거래건수"
     }
 
     STORE_DATA {
-        integer store_id PK "점포 식별자"
+        int8 store_id PK "점포 식별자"
         varchar stdr_yyqu_cd "기준 년분기 코드"
         varchar trdar_cd FK "상권 코드"
         varchar svc_induty_cd FK "서비스 업종 코드"
-        smallint similr_induty_stor_co "동일 업종 점포 수"
-        smallint stor_co "전체 점포 수"
-        smallint frc_stor_co "프랜차이즈 점포 수"
+
+        int2 similr_induty_stor_co "동일 업종 점포 수"
+        int2 stor_co "전체 점포 수"
+        int2 frc_stor_co "프랜차이즈 점포 수"
+
         numeric opbiz_rt "개업률"
+        int2 opbiz_stor_co "개업 점포 수"
+
         numeric clsbiz_rt "폐업률"
-        smallint opbiz_stor_co "개업 점포 수"
-        smallint clsbiz_stor_co "폐업 점포 수"
+        int2 clsbiz_stor_co "폐업 점포 수"
     }
 ```
 
@@ -76,8 +135,6 @@ erDiagram
 | `store_data`       | `store_id`      | 상권·업종·분기별 점포 수와 개업·폐업 관련 원천값을 저장합니다. |
 
 ## 물리 타입 및 용량 기준
-
-PostgreSQL의 물리 타입은 원천값의 의미와 2026-09-20 전수 조사 결과를 기준으로 선택합니다. `integer`는 `int4`, `smallint`는 `int2`, `bigint`는 `int8`에 해당합니다.
 
 | 대상 컬럼                                                                                       | PostgreSQL 타입                     | 선택 기준                                                                                                                |
 | ----------------------------------------------------------------------------------------------- | ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
@@ -118,19 +175,3 @@ PostgreSQL의 물리 타입은 원천값의 의미와 2026-09-20 전수 조사 �
 | 개업      | `opbiz_rt`, `opbiz_stor_co`                       |
 | 폐업      | `clsbiz_rt`, `clsbiz_stor_co`                     |
 
-## 무결성과 적재 시 주의사항
-
-제공된 DDL에는 `sales_data`와 `store_data`의 복합 유니크 제약이 포함되지 않았습니다. 반면 동기화 코드는 다음 업무 키를 기준으로 upsert하도록 구현돼 있습니다.
-
-```text
-sales_data: (stdr_yyqu_cd, trdar_cd, svc_induty_cd)
-store_data: (stdr_yyqu_cd, trdar_cd, svc_induty_cd)
-```
-
-실제 운영 DB에 이 제약이 없으면 동기화의 중복 방지·upsert가 기대대로 작동하지 않을 수 있습니다. 배포 전 실제 DB의 constraint 이름과 키 구성을 애플리케이션 모델의 `uq_sales_data_period_area_industry`, `uq_store_data_period_area_industry`와 대조해야 합니다.
-
-## 2026-09-20 용량 점검 반영 사항
-
-- 2021년 데이터 정리와 타입 다운사이징으로 Supabase `Space used`가 `0.646 GB`에서 `0.455 GB`로 감소했고, 2023년 3분기까지의 추가 삭제 후 최종 `0.287 / 0.5 GB (57%)`까지 낮아졌습니다.
-- `DELETE`만으로는 PostgreSQL의 dead tuple이 즉시 제거되지 않으므로, 운영 데이터 정리 뒤에는 `VACUUM (ANALYZE)`를 우선 검토하고 `VACUUM FULL`은 테이블 잠금과 작업 시간을 확인한 유지보수 창에서만 실행합니다.
-- 이 문서는 원천 `sales_data`·`store_data`의 기준을 기록합니다.
