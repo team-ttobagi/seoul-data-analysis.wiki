@@ -2,8 +2,8 @@
 
 ## 1. 문서 기준
 
-- **최종 업데이트**: 2026-09-22
-- **버전**: 4
+- **최종 업데이트**: 2026-09-26
+- **버전**: 5
 - 이번 갱신 범위: 9월 21~22일 반영된 백분위 응답 보강·반올림 조건 수정, 탐색·비교 조건 공유, 화면 도움말·산출 로직 모달 연동을 반영했습니다.
 - 백엔드: FastAPI, 모든 도메인 API의 기본 경로는 `/api/v1`
 - 프론트엔드: `frontend/src/shared/api/client.ts`의 Axios 클라이언트
@@ -348,18 +348,10 @@ kpis, why_explore, rankings, takeaway
 1. **검색 응답 필드**: `/trade-areas`는 백엔드 원 필드(`trdar_cd` 등)를 반환하지만 프론트 `getTradeAreas`가 `code`, `name`, `district_code`, `district_name`으로 변환합니다. `/trade-areas/search`는 처음부터 `code`, `name`, `district_code`, `district_name`을 반환합니다.
 2. **패턴 필드**: 백엔드는 연령과 성별을 분리하고 `primary_age_group`을 사용하며, 프론트도 현재 연령대 배열과 `primary_age_group`을 사용합니다. 성별 비율은 API에 존재할 수 있지만 현재 화면에서는 표시하지 않습니다.
 3. **Gemini 인사이트**: `DistrictDetailPage`가 `/overview/insight`를 별도로 호출하지만, 프론트 `DistrictOverviewInsight` 타입에는 백엔드가 반환하는 `extreme` 필드가 아직 없고 화면에도 별도 표시하지 않습니다.
-4. **경쟁 등급·Mock**: 백엔드는 `좋음/보통/나쁨`을 반환합니다. 프론트 본 화면은 `좋음/보통/나쁨`을 처리하지만 일부 결정적 Mock에는 이전 표현(`높음`, `매우 높음`)이 남아 있어 실제 API와 Mock을 완전히 동일하게 만드는 작업이 남아 있습니다.
-5. **비교 조건**: 최신 화면은 탐색 화면의 업종·분기를 비교 화면과 공유하며, 조건 변경 시 같은 업종·분기 원칙을 지키기 위해 비교함 초기화 확인을 거칩니다. API의 기본값은 직접 호출을 위한 fallback으로만 남아 있습니다.
-6. **백분위 표시**: 상세 KPI와 순위 항목에는 네 가지 percentile이 반환되며, 0으로 반올림될 정도로 작은 양수는 소수점 첫째 자리로 보존합니다. 현재 상세 화면 하단에는 매출·거래량·성장률 percentile만 직접 표시하고 탐색점수 percentile은 UI에서 주석 처리되어 있습니다.
-7. **Mock 정책**: 일반 Mock 데이터는 `DEV` 환경이면서 `VITE_USE_MOCK_API=true`일 때만 명시적으로 사용합니다. 그 외 404·422·500·네트워크·timeout은 성공 데이터로 바꾸지 않고 호출부에 전달합니다. 단, `getQuarters()`는 분기 목록의 반복 DB 스캔을 피하기 위해 환경과 관계없이 결정적 `MOCK_QUARTERS`를 반환하고, `getIndustries()`·`getTradeAreas()`는 실제 API를 호출합니다.
+4. **비교 조건**: 최신 화면은 탐색 화면의 업종·분기를 비교 화면과 공유하며, 조건 변경 시 같은 업종·분기 원칙을 지키기 위해 비교함 초기화 확인을 거칩니다. API의 기본값은 직접 호출을 위한 fallback으로만 남아 있습니다.
+5. **백분위 표시**: 상세 KPI와 순위 항목에는 네 가지 percentile이 반환되며, 0으로 반올림될 정도로 작은 양수는 소수점 첫째 자리로 보존합니다.
 
-## 9. 테스트 기준과 알려진 제한
-
-- 일부 `test_api.py`는 `/trade-areas/search`에 필수인 `industry_code`, `signgu_cd`, `quarter`를 전달하지 않고 `keyword`를 백엔드 query로 보내는 이전 계약을 사용합니다. 현재 keyword 필터는 프론트가 응답 목록에 로컬 적용합니다.
-- `test_analytics.py` 일부 케이스는 백엔드 정규식이 허용하지 않는 표시값 `2026 Q2`를 사용합니다.
-- 테스트가 통과해도 화면이 보내는 분기·지역 값이 실제 API 계약과 맞는지는 따로 확인해야 합니다.
-
-## 10. 관련 구현 위치
+## 9. 관련 구현 위치
 
 - 백엔드 라우터: `backend/app/main.py`, `backend/app/domain/{trade_area,industry,district,sales,store,analytics}/router.py`
 - 백엔드 응답 스키마: 각 도메인의 `schemas.py`
